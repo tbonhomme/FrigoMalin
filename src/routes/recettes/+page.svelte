@@ -46,11 +46,7 @@
 	<div class="grid">
 		{#each list as r (r.id)}
 			<a class="card recipe" href="/recettes/{r.id}">
-				{#if r.photo}
-					<img src={r.photo} alt="" loading="lazy" />
-				{:else}
-					<div class="ph" aria-hidden="true"><ChefHat size={32} strokeWidth={1.5} /></div>
-				{/if}
+				<div class="ph" aria-hidden="true"><ChefHat size={32} strokeWidth={1.5} /></div>
 				<div class="body">
 					<h3>{r.title}</h3>
 					<div class="row small">
@@ -84,11 +80,9 @@
 	.recipe:hover {
 		border-color: var(--primary);
 	}
-	.recipe img,
 	.ph {
 		width: 100%;
-		height: 140px;
-		object-fit: cover;
+		height: 96px;
 	}
 	.ph {
 		display: grid;

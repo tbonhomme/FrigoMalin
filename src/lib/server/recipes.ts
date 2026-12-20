@@ -27,14 +27,12 @@ export function parseRecipePayload(raw: unknown): RecipeInput | string {
 		.filter(Boolean)
 		.slice(0, 60);
 	const source = data.source === 'magazine' || data.source === 'ia' ? data.source : 'manuel';
-	const photoKey = typeof data.photoKey === 'string' ? data.photoKey : null;
 	return {
 		title,
 		servings: Math.min(Math.max(Math.round(Number(data.servings) || 4), 1), 30),
 		ingredients,
 		steps,
-		source,
-		photoKey
+		source
 	};
 }
 
@@ -64,7 +62,6 @@ export async function createRecipe(db: Database, householdId: string, userId: st
 			servings: input.servings,
 			steps: input.steps.join('\n'),
 			source: input.source ?? 'manuel',
-			photoKey: input.photoKey?.startsWith(`${householdId}/`) ? input.photoKey : null,
 			createdBy: userId
 		}),
 		...(rows.length ? [db.insert(recipeIngredients).values(rows)] : [])

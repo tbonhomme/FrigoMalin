@@ -2,7 +2,6 @@
 	import { enhance } from '$app/forms';
 	import { UNIT_CHOICES } from '$lib/units';
 	import { ZONE_LABELS } from '$lib/labels';
-	import Camera from '@lucide/svelte/icons/camera';
 
 	interface Props {
 		name?: string;
@@ -28,7 +27,6 @@
 
 	let busy = $state(false);
 	let error = $state<string | null>(null);
-	let preview = $state<string | null>(null);
 
 	// L'unité de base « g » s'affiche en kg au-delà de 1000 pour la saisie
 	const initial = $derived.by(() => {
@@ -36,18 +34,11 @@
 		if (unit === 'ml' && quantity && quantity >= 1000) return { q: quantity / 1000, u: 'l' };
 		return { q: quantity ?? 1, u: unit };
 	});
-
-	function onPhoto(e: Event) {
-		const file = (e.currentTarget as HTMLInputElement).files?.[0];
-		if (preview) URL.revokeObjectURL(preview);
-		preview = file ? URL.createObjectURL(file) : null;
-	}
 </script>
 
 <form
 	method="POST"
 	action="/stock?/ajouter"
-	enctype="multipart/form-data"
 	class="stack"
 	use:enhance={({ formElement }) => {
 		busy = true;
@@ -57,7 +48,6 @@
 			if (result.type === 'success') {
 				const msg = (result.data?.ok as string) ?? 'Article ajouté';
 				formElement.reset();
-				preview = null;
 				onsaved?.(msg);
 				await update({ reset: false, invalidateAll: true });
 			} else if (result.type === 'failure') {
@@ -91,23 +81,9 @@
 		<label>À consommer avant <input name="expiresOn" type="date" /></label>
 	</div>
 
-	<div class="row">
-		{#if preview || photoUrl}
-			<img class="thumb" src={preview ?? photoUrl} alt="" />
-		{/if}
-		<label class="btn btn-sm photo-btn">
-			<Camera size={18} strokeWidth={1.75} />
-			{preview ? 'Changer la photo' : 'Prendre une photo (facultatif)'}
-			<input class="sr-only" type="file" name="photo" accept="image/*" capture="environment" onchange={onPhoto} />
-		</label>
-	</div>
+	{#if photoUrl}
+		<img class="thumb" src={photoUrl} alt="Produit" />
+	{/if}
 
 	<button class="btn btn-primary" disabled={busy}>{busy ? 'Ajout…' : submitLabel}</button>
 </form>
-
-<style>
-	.photo-btn {
-		flex-direction: row;
-		font-weight: 500;
-	}
-</style>

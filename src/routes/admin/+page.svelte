@@ -107,7 +107,6 @@
 		</div>
 		<div class="row small">
 			<span class="badge {data.bindings.d1 ? '' : 'badge-accent'}">D1 {data.bindings.d1 ? 'OK' : 'absent'}</span>
-			<span class="badge {data.bindings.r2 ? '' : 'badge-accent'}">R2 {data.bindings.r2 ? 'OK' : 'absent'}</span>
 			<span class="badge {data.bindings.ai ? '' : 'badge-accent'}">Workers AI {data.bindings.ai ? 'OK' : 'absent'}</span>
 		</div>
 		<p class="muted small">Modèle vision : <code>{data.models.vision}</code><br />Modèle texte : <code>{data.models.text}</code></p>

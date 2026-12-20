@@ -9,7 +9,6 @@ export interface NewStock {
 	unit: string;
 	zone: Zone;
 	barcode?: string | null;
-	photoKey?: string | null;
 	photoUrl?: string | null;
 	expiresOn?: string | null;
 }
@@ -39,7 +38,6 @@ export async function addToStock(db: Database, householdId: string, item: NewSto
 			.update(stockItems)
 			.set({
 				quantity: round(existing.quantity + item.quantity),
-				photoKey: existing.photoKey ?? item.photoKey ?? null,
 				photoUrl: existing.photoUrl ?? item.photoUrl ?? null,
 				barcode: existing.barcode ?? item.barcode ?? null,
 				updatedAt: new Date()
@@ -58,7 +56,6 @@ export async function addToStock(db: Database, householdId: string, item: NewSto
 		unit: item.unit,
 		zone: item.zone,
 		barcode: item.barcode ?? null,
-		photoKey: item.photoKey ?? null,
 		photoUrl: item.photoUrl ?? null,
 		expiresOn: item.expiresOn ?? null
 	});

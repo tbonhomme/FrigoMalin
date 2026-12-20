@@ -189,7 +189,7 @@
 				</div>
 			{:else}
 				<span class="badge badge-accent">Produit inconnu d'Open Food Facts</span>
-				<p class="muted small">Code {product.barcode}. Complétez la fiche à la main ; vous pouvez ajouter une photo.</p>
+				<p class="muted small">Code {product.barcode}. Complétez la fiche à la main.</p>
 			{/if}
 			{#key product.barcode}
 				<StockForm

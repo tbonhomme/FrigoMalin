@@ -22,7 +22,6 @@
 
 <article class="stack page">
 	<a class="small" href="/recettes">← Carnet de recettes</a>
-	{#if r.photo}<img class="hero" src={r.photo} alt="" />{/if}
 	<div class="spread">
 		<h1>{r.title}</h1>
 		<a class="btn btn-sm" href="/recettes/{r.id}/modifier">Modifier</a>
@@ -101,12 +100,6 @@
 	.page {
 		max-width: 960px;
 		margin: 0 auto;
-	}
-	.hero {
-		width: 100%;
-		max-height: 280px;
-		object-fit: cover;
-		border-radius: var(--radius-card);
 	}
 	.layout {
 		display: grid;

@@ -112,7 +112,7 @@ export const stockItems = sqliteTable(
 		unit: text('unit').notNull().default('piece'),
 		zone: text('zone', { enum: ZONES }).notNull(),
 		barcode: text('barcode'),
-		/** Clé R2 d'une photo prise par l'utilisateur */
+		/** Inutilisé (stockage de photos désactivé), conservé pour compatibilité */
 		photoKey: text('photo_key'),
 		/** Référence de l'image Open Food Facts (selected_images) */
 		photoUrl: text('photo_url'),
@@ -148,6 +148,7 @@ export const recipes = sqliteTable(
 		/** Étapes de préparation, une par ligne */
 		steps: text('steps').notNull().default(''),
 		source: text('source', { enum: ['manuel', 'magazine', 'ia'] }).notNull().default('manuel'),
+		/** Inutilisé (photos non conservées) */
 		photoKey: text('photo_key'),
 		createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
 		createdAt: createdAt()
