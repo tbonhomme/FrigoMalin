@@ -1,64 +1,83 @@
 # FrigoMalin
 
-Application de gestion des repas de la semaine, de suivi des stocks alimentaires et d'aide à la cuisine anti-gaspillage.
+Application de foyer pour planifier les repas de la semaine, suivre le stock (frigo, congélateur, stock sec) et faire des courses anti-gaspi.
 
-## À propos du projet
+Stack : **SvelteKit 2** (Svelte 5) sur **Cloudflare Workers**, base **D1** avec **Drizzle ORM**, photos sur **R2**, IA via **Workers AI**, scan de codes-barres dans le navigateur avec **zxing-wasm** et données produits **Open Food Facts v3**.
 
-**FrigoMalin** réunit en un seul outil la capture de recettes, l'inventaire des ingrédients disponibles à la maison, la planification hebdomadaire des repas et la génération automatique des listes de courses.
+## Fonctionnalités
 
-L'objectif est de fonctionner en boucle fermée : numériser des recettes ou en créer à partir de ce qui est déjà disponible, suivre fidèlement ses réserves et n'acheter que les ingrédients manquants.
+| Module | Ce qui est en place |
+| :--- | :--- |
+| Comptes et foyer | Inscription, connexion, sessions sécurisées, création d'un foyer, liens d'invitation (7 jours), plusieurs foyers par compte |
+| Administration (`admin`) | Membres (rôle, retrait, au moins un admin garanti), invitations (création, révocation), nom et couleurs du foyer, supervision (compteurs, bindings, modèles IA) |
+| Stock multi-zones | Frigo / congélateur / stock sec, quantité + unité, date limite facultative avec pastilles de fraîcheur, photo facultative (R2), fusion automatique des doublons |
+| Scan codes-barres | Caméra du mobile (zxing-wasm, servi par l'appli), photo du code ou saisie du numéro, fiche pré-remplie par Open Food Facts, repli manuel |
+| Carnet de recettes | Saisie, modification, recherche par titre ou ingrédient, portions ajustables, disponibilité de chaque ingrédient dans le stock |
+| Numérisation magazine | Photo d'une page → R2 → Workers AI (vision) → titre, ingrédients, quantités et étapes à relire avant enregistrement |
+| Idées depuis le stock | Workers AI propose 3 recettes en priorisant les produits à consommer vite ; enregistrement ou planification directe |
+| Agenda | Semaine par semaine, créneaux midi et soir, recette ou simple note ; « Cuisiné » déduit les ingrédients du stock |
+| Courses | Calcul différentiel agenda − stock, ajout manuel, cases à cocher partagées (rafraîchies toutes les 15 s), « Ranger » remet les achats dans le stock |
 
-## Fonctionnalités principales
+## Identité visuelle
 
-- **Numérisation de recettes (magazine)** : prise ou import d'une photo d'une page de magazine pour extraire automatiquement le titre, les ingrédients, les quantités et les étapes de préparation.
-- **Carnet de recettes** : enregistrement, consultation et recherche des recettes extraites ou créées.
-- **Gestion de stock multi-zones** : suivi des ingrédients classés selon leur lieu de rangement réel : **frigo**, **congélateur** et **stock sec**. Chaque fiche article comprend :
-  - Nom de l'article *(obligatoire)*
-  - Quantité *(obligatoire)*
-  - Zone de stockage *(obligatoire)*
-  - Photo *(facultative)*
-- **Scan de codes-barres alimentaires** : identification rapide d'un produit au retour des courses via **Open Food Facts (API v3)** pour pré-remplir le nom, la quantité et la photo, avec saisie manuelle possible si le produit est absent.
-- **Agenda semaine par semaine** : planification des repas sur deux créneaux quotidiens (**midi** et **soir**) à partir du carnet de recettes ou des suggestions issues du stock.
-- **Listes de courses intelligentes** : agrégation des ingrédients nécessaires pour la semaine planifiée et déduction automatique des quantités déjà présentes en stock, avec ajout manuel possible.
-- **Création de recettes sur mesure** : suggestion ou génération de recettes en fonction des ingrédients disponibles dans le frigo, le congélateur et le stock sec.
+La charte graphique est appliquée avec la variante **vert olive** :
+`--primary: #6B8E23` (survol `#556B2F`, fond `#F4F7EC`, texte `#4A5D23`, mode sombre `#A3C35A`), accent orange clémentine `#F97316`, polices Plus Jakarta Sans et Inter. Toutes les couleurs sont des variables CSS dans `src/app.css` ; chaque foyer peut les surcharger depuis le menu d'administration. Le logo a été recoloré en olive (`static/logo.png`, icônes `static/icon-*.png`).
 
-## Flux de synchronisation entre modules
+## Démarrer en local
 
-1. **Alimentation du stock** : ajout d'articles par scan de code-barres ou saisie manuelle dans l'une des trois zones.
-2. **Enrichissement du carnet** : extraction structurée d'une recette depuis la photo d'un magazine et sauvegarde.
-3. **Planification hebdomadaire** : affectation des recettes aux créneaux **midi** et **soir** de l'agenda.
-4. **Calcul des courses** : génération différentielle de la liste de courses à partir des besoins de l'agenda et du stock disponible.
-5. **Mise à jour continue** : déduction des ingrédients lorsqu'un repas est réalisé et réapprovisionnement lors de la validation des achats.
+```bash
+npm install
+npm run dev        # http://localhost:5173 (D1 et R2 simulés localement)
+npm test           # tests unitaires (unités, normalisation, calcul des courses)
+npm run check      # vérification TypeScript / Svelte
+```
 
-## Contraintes techniques retenues
+Workers AI n'a pas d'émulation locale : la numérisation et les idées de recettes demandent d'être connecté à Cloudflare (`npx wrangler login`).
 
-### Hébergement Cloudflare
+## Déployer sur Cloudflare
 
-L'ensemble de l'application (interface utilisateur, logique applicative, persistance des données et stockage des photos) doit être hébergé sur **Cloudflare**, à partir du compte Cloudflare existant du porteur de projet.
+Le dépôt est prêt pour l'intégration Git de Cloudflare Workers :
 
-### Base de données alimentaires : Open Food Facts (API v3)
+- **Build command** : `npm run build`
+- **Deploy command** : `npx wrangler deploy`
 
-- **Accès** : aucune clé API requise en lecture, mais envoi obligatoire d'un en-tête `User-Agent` personnalisé identifiant l'application.
-- **Limitation de débit** : **15 requêtes / minute / IP** en lecture. Les données récupérées (nom, quantité, photo via `selected_images`) doivent être persistées dans la base propre à FrigoMalin dès l'ajout au stock pour éviter les appels répétés.
-- **Repli manuel** : possibilité de créer un article manuellement avec photo facultative si le code-barres n'est pas référencé.
+`wrangler.jsonc` déclare trois bindings : `DB` (D1), `BUCKET` (R2) et `AI` (Workers AI). Les identifiants D1/R2 sont volontairement absents : Wrangler (≥ 4.45) crée la base `frigomalin` et le bucket `frigomalin-photos` au premier déploiement. Si votre pipeline refuse ce provisionnement automatique, créez-les une fois :
 
-### Identité visuelle
+```bash
+npx wrangler d1 create frigomalin        # puis collez le database_id dans wrangler.jsonc
+npx wrangler r2 bucket create frigomalin-photos
+```
 
-- **Nom officiel** : `FrigoMalin`
-- **Thème et logo** : les variables de thème (couleurs principales et secondaires) ainsi que l'emplacement du logo doivent être centralisés afin d'intégrer facilement les couleurs définitives et le logo du projet.
+Le schéma de base est appliqué **automatiquement au démarrage** du Worker (migrations SQL de `migrations/`, suivies dans la table `_app_migrations`) : aucune commande de migration à lancer pendant le déploiement.
 
-## Feuille de route de développement (Claude Code)
+Après modification de `src/lib/server/db/schema.ts`, générez la migration avec `npm run db:generate` et committez le fichier SQL produit.
 
-Avant de démarrer l'implémentation, l'architecture détaillée sur **Cloudflare**, le schéma de données unifié ainsi que les choix techniques ouverts (services Cloudflare exacts, méthode OCR/Vision pour les magazines, moteur de création de recettes et lecteur de codes-barres côté client) doivent être proposés et validés.
+## Choix techniques
 
-Le développement suit cinq étapes incrémentales :
+- **Authentification** : mots de passe hachés en PBKDF2-SHA256 (100 000 itérations, Web Crypto natif des Workers) ; cookie `HttpOnly`, `Secure`, `SameSite=Lax` contenant un jeton aléatoire de 256 bits, dont seule l'empreinte SHA-256 est stockée dans `sessions` (un vol de la base ne permet pas de rejouer une session). Le foyer actif est porté par `sessions.active_household_id`. Les gardes `requireUser`, `requireHousehold` et `requireAdmin` (`src/lib/server/guards.ts`) protègent chaque page et action ; toutes les requêtes métier filtrent sur `household_id`.
+- **Modèles Workers AI** : `@cf/deepseek-ai/deepseek-v4.1-flash-1214` (vision + texte) par défaut. Le catalogue change souvent : les modèles se règlent sans toucher au code via `AI_MODEL_VISION` et `AI_MODEL_TEXT` dans `wrangler.jsonc`.
+- **Open Food Facts** : en-tête `User-Agent` dédié (`OFF_USER_AGENT`), cache D1 partagé (`product_cache`, 30 jours, 1 jour pour les produits inconnus) pour respecter la limite de 15 requêtes/minute ; nom, quantité et image (`selected_images`) sont copiés dans le stock à l'ajout.
+- **Quantités** : stockées en unités de base (g, ml, pièce) et noms normalisés (`name_key`) pour rapprocher recettes, stock et courses (`src/lib/units.ts`).
 
-1. **Cadrage technique et initialisation** : validation de l'architecture Cloudflare, initialisation du dépôt et modélisation unifiée des données.
-2. **Socle Stock & Scan codes-barres** : gestion du stock (**frigo**, **congélateur**, **stock sec**) et intégration d'**Open Food Facts API v3** avec persistance locale.
-3. **Numérisation & Carnet de recettes** : capture photo de magazine, extraction structurée et sauvegarde dans le carnet.
-4. **Agenda hebdomadaire & Listes de courses** : planning semaine par semaine (**midi** / **soir**) et calcul différentiel des courses.
-5. **Création de recettes sur mesure & Finitions** : génération de recettes à partir du stock, intégration du logo et des couleurs finales, et déploiement sur Cloudflare.
+## Arborescence
 
-## Documentation complémentaire
-
-Se référer au **Cahier des charges technique et fonctionnel : Application FrigoMalin** disponible dans le panneau Studio du projet pour le détail complet des spécifications destinées à Claude Code.
+```
+src/
+  hooks.server.ts            session, foyer actif, migrations
+  lib/
+    units.ts, dates.ts       logique pure (testée)
+    scanner.ts               lecture zxing-wasm
+    components/              Wordmark, StockForm, RecipeEditor, AuthCard
+    server/
+      db/schema.ts           schéma Drizzle complet (auth/foyers + métier)
+      db/migrate.ts          migrations au démarrage
+      auth.ts, guards.ts     sessions et contrôle d'accès
+      off.ts, ai.ts          Open Food Facts, Workers AI
+      stock.ts, shopping.ts, recipes.ts, meals.ts, week.ts
+  routes/
+    connexion, inscription, foyer, invitation/[token]
+    stock, stock/scanner, recettes (+ nouvelle, idees, [id], [id]/modifier)
+    agenda, courses, admin
+    api/produit/[code], api/recettes/extraire, photos/[...key]
+migrations/                  SQL générés par drizzle-kit
+```

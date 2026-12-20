@@ -1,0 +1,35 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "frigomalin",
+	"main": ".svelte-kit/cloudflare/_worker.js",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"assets": {
+		"binding": "ASSETS",
+		"directory": ".svelte-kit/cloudflare"
+	},
+	"observability": { "enabled": true },
+	// Base D1 : sans database_id, `wrangler deploy` (>= 4.45) la crée automatiquement
+	// et l'associe au Worker. Vous pouvez aussi la créer à la main
+	// (`npx wrangler d1 create frigomalin`) et coller ici son database_id.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "frigomalin"
+		}
+	],
+	// Photos (magazines, articles) : bucket R2, provisionné automatiquement de la même façon.
+	"r2_buckets": [
+		{
+			"binding": "BUCKET",
+			"bucket_name": "frigomalin-photos"
+		}
+	],
+	"ai": { "binding": "AI" },
+	"vars": {
+		// Modèles Workers AI (modifiables sans toucher au code)
+		"AI_MODEL_VISION": "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+		"AI_MODEL_TEXT": "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+		"OFF_USER_AGENT": "FrigoMalin/0.1 (application foyer anti-gaspi)"
+	}
+}

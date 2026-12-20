@@ -1,0 +1,32 @@
+import { error, fail, redirect } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
+import { requireHousehold } from '$lib/server/guards';
+import { getRecipe, parseRecipePayload, updateRecipe } from '$lib/server/recipes';
+
+export const load: PageServerLoad = async ({ locals, url, params }) => {
+	const { household, db } = requireHousehold(locals, url);
+	const recipe = await getRecipe(db, household.id, params.id);
+	if (!recipe) error(404, 'Recette introuvable');
+	return {
+		id: recipe.id,
+		recipe: {
+			title: recipe.title,
+			servings: recipe.servings,
+			steps: recipe.steps.split('\n').filter(Boolean),
+			ingredients: recipe.ingredients.map((i) => ({ name: i.name, quantity: i.quantity, unit: i.unit })),
+			source: recipe.source
+		}
+	};
+};
+
+export const actions: Actions = {
+	default: async ({ request, locals, url, params }) => {
+		const { household, db } = requireHousehold(locals, url);
+		const input = parseRecipePayload((await request.formData()).get('payload'));
+		if (typeof input === 'string') return fail(400, { message: input });
+		const existing = await getRecipe(db, household.id, params.id);
+		if (!existing) error(404, 'Recette introuvable');
+		await updateRecipe(db, household.id, params.id, input);
+		redirect(303, `/recettes/${params.id}`);
+	}
+};
