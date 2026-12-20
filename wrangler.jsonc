@@ -24,5 +24,16 @@
 		"AI_MODEL_VISION": "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
 		"AI_MODEL_TEXT": "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
 		"OFF_USER_AGENT": "FrigoMalin/0.1 (application foyer anti-gaspi)"
+	},
+	// Prévisualisations des PR (`wrangler preview`). Pas de base D1 ici pour ne pas
+	// toucher aux données de production : ajouter une base dédiée avec son
+	// database_id pour des prévisualisations utilisables.
+	"previews": {
+		"vars": {
+			"AI_MODEL_VISION": "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+			"AI_MODEL_TEXT": "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+			"OFF_USER_AGENT": "FrigoMalin/0.1 (application foyer anti-gaspi)"
+		},
+		"ai": { "binding": "AI" }
 	}
 }

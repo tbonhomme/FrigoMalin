@@ -47,6 +47,8 @@ Le dépôt est prêt pour l'intégration Git de Cloudflare Workers :
 npx wrangler d1 create frigomalin        # puis collez le database_id dans wrangler.jsonc
 ```
 
+Les prévisualisations de PR (`npx wrangler preview`) utilisent le bloc `previews` de `wrangler.jsonc` : Workers AI et variables, sans base D1 pour ne pas toucher aux données de production (ajouter une base de test avec son `database_id` pour des prévisualisations utilisables).
+
 Le schéma de base est appliqué **automatiquement au démarrage** du Worker (migrations SQL de `migrations/`, suivies dans la table `_app_migrations`) : aucune commande de migration à lancer pendant le déploiement.
 
 Après modification de `src/lib/server/db/schema.ts`, générez la migration avec `npm run db:generate` et committez le fichier SQL produit.
