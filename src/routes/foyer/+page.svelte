@@ -1,0 +1,70 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import Users from '@lucide/svelte/icons/users';
+	import LogOut from '@lucide/svelte/icons/log-out';
+
+	let { data, form } = $props();
+</script>
+
+<svelte:head><title>Mon foyer · FrigoMalin</title></svelte:head>
+
+<div class="stack page">
+	<h1>Bonjour {data.user?.name} 👋</h1>
+
+	{#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
+
+	{#if data.households.length}
+		<section class="card stack">
+			<h2>Mes foyers</h2>
+			{#each data.households as h (h.id)}
+				<div class="spread">
+					<div class="row">
+						<Users size={18} strokeWidth={1.75} />
+						<strong>{h.name}</strong>
+						<span class="badge {h.role === 'admin' ? '' : 'badge-neutral'}">{h.role === 'admin' ? 'Administrateur' : 'Membre'}</span>
+					</div>
+					{#if data.household?.id === h.id}
+						<span class="badge badge-accent">Foyer actif</span>
+					{:else}
+						<form method="POST" action="?/activer" use:enhance>
+							<input type="hidden" name="id" value={h.id} />
+							<button class="btn btn-sm">Utiliser ce foyer</button>
+						</form>
+					{/if}
+				</div>
+			{/each}
+		</section>
+	{:else}
+		<p class="muted">Pour commencer, créez votre foyer ou rejoignez celui d'un proche grâce à son lien d'invitation.</p>
+	{/if}
+
+	<div class="grid">
+		<section class="card stack">
+			<h2>Créer un foyer</h2>
+			<p class="muted small">Vous en serez l'administrateur et pourrez inviter les autres membres.</p>
+			<form method="POST" action="?/creer" class="stack" use:enhance>
+				<label>Nom du foyer <input name="name" placeholder="La maison" required maxlength="80" /></label>
+				<button class="btn btn-primary">Créer</button>
+			</form>
+		</section>
+		<section class="card stack">
+			<h2>Rejoindre un foyer</h2>
+			<p class="muted small">Collez le lien d'invitation reçu d'un administrateur du foyer.</p>
+			<form method="POST" action="?/rejoindre" class="stack" use:enhance>
+				<label>Lien ou code d'invitation <input name="token" required /></label>
+				<button class="btn">Rejoindre</button>
+			</form>
+		</section>
+	</div>
+
+	<form method="POST" action="/deconnexion">
+		<button class="btn btn-ghost"><LogOut size={18} strokeWidth={1.75} /> Se déconnecter</button>
+	</form>
+</div>
+
+<style>
+	.page {
+		max-width: 760px;
+		margin: 0 auto;
+	}
+</style>

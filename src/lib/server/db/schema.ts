@@ -1,0 +1,221 @@
+import { sql } from 'drizzle-orm';
+import {
+	sqliteTable,
+	text,
+	integer,
+	real,
+	primaryKey,
+	index,
+	uniqueIndex
+} from 'drizzle-orm/sqlite-core';
+
+const now = sql`(unixepoch() * 1000)`;
+const createdAt = () =>
+	integer('created_at', { mode: 'timestamp_ms' }).notNull().default(now);
+
+export const ROLES = ['admin', 'member'] as const;
+export type Role = (typeof ROLES)[number];
+
+export const ZONES = ['frigo', 'congelateur', 'sec'] as const;
+export type Zone = (typeof ZONES)[number];
+
+export const SLOTS = ['midi', 'soir'] as const;
+export type Slot = (typeof SLOTS)[number];
+
+/* ------------------------------------------------------------------ */
+/* Socle authentification & foyers                                     */
+/* ------------------------------------------------------------------ */
+
+export const users = sqliteTable('users', {
+	id: text('id').primaryKey(),
+	email: text('email').notNull().unique(),
+	name: text('name').notNull(),
+	passwordHash: text('password_hash').notNull(),
+	createdAt: createdAt()
+});
+
+export const households = sqliteTable('households', {
+	id: text('id').primaryKey(),
+	name: text('name').notNull(),
+	/** Surcharge facultative des couleurs du thème (menu d'administration) */
+	themePrimary: text('theme_primary'),
+	themeAccent: text('theme_accent'),
+	createdAt: createdAt()
+});
+
+export const memberships = sqliteTable(
+	'memberships',
+	{
+		userId: text('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		role: text('role', { enum: ROLES }).notNull().default('member'),
+		createdAt: createdAt()
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.householdId] }), index('memberships_household_idx').on(t.householdId)]
+);
+
+export const sessions = sqliteTable(
+	'sessions',
+	{
+		/** SHA-256 du jeton envoyé dans le cookie : le jeton en clair n'est jamais stocké */
+		id: text('id').primaryKey(),
+		userId: text('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		activeHouseholdId: text('active_household_id').references(() => households.id, {
+			onDelete: 'set null'
+		}),
+		expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [index('sessions_user_idx').on(t.userId)]
+);
+
+export const householdInvitations = sqliteTable(
+	'household_invitations',
+	{
+		id: text('id').primaryKey(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		token: text('token').notNull().unique(),
+		role: text('role', { enum: ROLES }).notNull().default('member'),
+		createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+		expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+		acceptedAt: integer('accepted_at', { mode: 'timestamp_ms' }),
+		acceptedBy: text('accepted_by').references(() => users.id, { onDelete: 'set null' }),
+		createdAt: createdAt()
+	},
+	(t) => [index('invitations_household_idx').on(t.householdId)]
+);
+
+/* ------------------------------------------------------------------ */
+/* Tables métier (toutes cloisonnées par household_id)                 */
+/* ------------------------------------------------------------------ */
+
+export const stockItems = sqliteTable(
+	'stock_items',
+	{
+		id: text('id').primaryKey(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		/** Nom normalisé (minuscules, sans accents ni pluriel) pour les rapprochements */
+		nameKey: text('name_key').notNull(),
+		quantity: real('quantity').notNull(),
+		/** Unité normalisée : g, ml ou piece */
+		unit: text('unit').notNull().default('piece'),
+		zone: text('zone', { enum: ZONES }).notNull(),
+		barcode: text('barcode'),
+		/** Clé R2 d'une photo prise par l'utilisateur */
+		photoKey: text('photo_key'),
+		/** Référence de l'image Open Food Facts (selected_images) */
+		photoUrl: text('photo_url'),
+		/** Date limite (AAAA-MM-JJ), facultative */
+		expiresOn: text('expires_on'),
+		createdAt: createdAt(),
+		updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull().default(now)
+	},
+	(t) => [index('stock_household_idx').on(t.householdId, t.zone), index('stock_name_idx').on(t.householdId, t.nameKey)]
+);
+
+/** Cache partagé des réponses Open Food Facts (limite 15 req/min/IP) */
+export const productCache = sqliteTable('product_cache', {
+	barcode: text('barcode').primaryKey(),
+	found: integer('found', { mode: 'boolean' }).notNull(),
+	name: text('name'),
+	quantityText: text('quantity_text'),
+	quantity: real('quantity'),
+	unit: text('unit'),
+	imageUrl: text('image_url'),
+	fetchedAt: integer('fetched_at', { mode: 'timestamp_ms' }).notNull()
+});
+
+export const recipes = sqliteTable(
+	'recipes',
+	{
+		id: text('id').primaryKey(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		title: text('title').notNull(),
+		servings: integer('servings').notNull().default(4),
+		/** Étapes de préparation, une par ligne */
+		steps: text('steps').notNull().default(''),
+		source: text('source', { enum: ['manuel', 'magazine', 'ia'] }).notNull().default('manuel'),
+		photoKey: text('photo_key'),
+		createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+		createdAt: createdAt()
+	},
+	(t) => [index('recipes_household_idx').on(t.householdId)]
+);
+
+export const recipeIngredients = sqliteTable(
+	'recipe_ingredients',
+	{
+		id: text('id').primaryKey(),
+		recipeId: text('recipe_id')
+			.notNull()
+			.references(() => recipes.id, { onDelete: 'cascade' }),
+		position: integer('position').notNull().default(0),
+		name: text('name').notNull(),
+		nameKey: text('name_key').notNull(),
+		/** Quantité en unité normalisée ; null = « selon le goût » */
+		quantity: real('quantity'),
+		unit: text('unit').notNull().default('piece')
+	},
+	(t) => [index('ingredients_recipe_idx').on(t.recipeId)]
+);
+
+export const mealPlans = sqliteTable(
+	'meal_plans',
+	{
+		id: text('id').primaryKey(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		/** AAAA-MM-JJ */
+		date: text('date').notNull(),
+		slot: text('slot', { enum: SLOTS }).notNull(),
+		recipeId: text('recipe_id').references(() => recipes.id, { onDelete: 'set null' }),
+		note: text('note'),
+		servings: integer('servings'),
+		doneAt: integer('done_at', { mode: 'timestamp_ms' }),
+		createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+		createdAt: createdAt()
+	},
+	(t) => [uniqueIndex('meal_plans_slot_uq').on(t.householdId, t.date, t.slot)]
+);
+
+export const shoppingItems = sqliteTable(
+	'shopping_items',
+	{
+		id: text('id').primaryKey(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		nameKey: text('name_key').notNull(),
+		quantity: real('quantity'),
+		unit: text('unit').notNull().default('piece'),
+		/** Zone de rangement proposée au retour des courses */
+		zone: text('zone', { enum: ZONES }).notNull().default('frigo'),
+		checked: integer('checked', { mode: 'boolean' }).notNull().default(false),
+		source: text('source', { enum: ['auto', 'manuel'] }).notNull().default('manuel'),
+		createdAt: createdAt()
+	},
+	(t) => [index('shopping_household_idx').on(t.householdId)]
+);
+
+export type User = typeof users.$inferSelect;
+export type Household = typeof households.$inferSelect;
+export type StockItem = typeof stockItems.$inferSelect;
+export type Recipe = typeof recipes.$inferSelect;
+export type RecipeIngredient = typeof recipeIngredients.$inferSelect;
+export type MealPlan = typeof mealPlans.$inferSelect;
+export type ShoppingItem = typeof shoppingItems.$inferSelect;

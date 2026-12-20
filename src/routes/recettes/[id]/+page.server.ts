@@ -1,0 +1,90 @@
+import { error, fail, redirect } from '@sveltejs/kit';
+import { and, eq } from 'drizzle-orm';
+import type { Actions, PageServerLoad } from './$types';
+import { recipes, SLOTS, stockItems, type Slot } from '$lib/server/db/schema';
+import { requireHousehold } from '$lib/server/guards';
+import { getRecipe } from '$lib/server/recipes';
+import { planMeal } from '$lib/server/meals';
+import { addMissingToShopping } from '$lib/server/shopping';
+import { deletePhoto, photoUrl } from '$lib/server/photos';
+import { isoDateOrNull } from '$lib/server/forms';
+import { computeMissing } from '$lib/units';
+import { toISODate } from '$lib/dates';
+
+export const load: PageServerLoad = async ({ locals, url, params }) => {
+	const { household, db } = requireHousehold(locals, url);
+	const recipe = await getRecipe(db, household.id, params.id);
+	if (!recipe) error(404, 'Recette introuvable');
+
+	const stock = await db
+		.select({ nameKey: stockItems.nameKey, quantity: stockItems.quantity, unit: stockItems.unit })
+		.from(stockItems)
+		.where(eq(stockItems.householdId, household.id));
+
+	// Ingrédients manquants pour la recette telle quelle
+	const missing = new Set(
+		computeMissing(
+			recipe.ingredients.map((i) => ({ name: i.name, nameKey: i.nameKey, quantity: i.quantity, unit: i.unit })),
+			stock
+		).map((m) => `${m.nameKey}|${m.unit}`)
+	);
+
+	return {
+		recipe: {
+			id: recipe.id,
+			title: recipe.title,
+			servings: recipe.servings,
+			source: recipe.source,
+			photo: photoUrl(recipe.photoKey),
+			steps: recipe.steps.split('\n').filter(Boolean),
+			ingredients: recipe.ingredients.map((i) => ({
+				name: i.name,
+				quantity: i.quantity,
+				unit: i.unit,
+				inStock: !missing.has(`${i.nameKey}|${i.unit}`)
+			}))
+		},
+		today: toISODate(new Date())
+	};
+};
+
+export const actions: Actions = {
+	planifier: async ({ request, locals, url, params }) => {
+		const { household, user, db } = requireHousehold(locals, url);
+		const form = await request.formData();
+		const date = isoDateOrNull(form.get('date'));
+		const slot = String(form.get('slot')) as Slot;
+		const servings = Number(form.get('servings')) || null;
+		if (!date || !SLOTS.includes(slot)) return fail(400, { message: 'Choisissez un jour et un créneau' });
+		const recipe = await getRecipe(db, household.id, params.id);
+		if (!recipe) error(404, 'Recette introuvable');
+		await planMeal(db, household.id, user.id, { date, slot, recipeId: recipe.id, note: null, servings });
+		redirect(303, `/agenda?semaine=${date}`);
+	},
+	courses: async ({ request, locals, url, params }) => {
+		const { household, db } = requireHousehold(locals, url);
+		const servings = Number((await request.formData()).get('servings')) || null;
+		const recipe = await getRecipe(db, household.id, params.id);
+		if (!recipe) error(404, 'Recette introuvable');
+		const factor = servings ? servings / recipe.servings : 1;
+		const n = await addMissingToShopping(
+			db,
+			household.id,
+			recipe.ingredients.map((i) => ({
+				name: i.name,
+				nameKey: i.nameKey,
+				quantity: i.quantity == null ? null : i.quantity * factor,
+				unit: i.unit
+			}))
+		);
+		return { ok: n ? `${n} article(s) ajouté(s) à la liste de courses` : 'Tout est déjà en stock ou sur la liste 👍' };
+	},
+	supprimer: async ({ locals, url, params, platform }) => {
+		const { household, db } = requireHousehold(locals, url);
+		const recipe = await getRecipe(db, household.id, params.id);
+		if (!recipe) error(404, 'Recette introuvable');
+		await db.delete(recipes).where(and(eq(recipes.id, recipe.id), eq(recipes.householdId, household.id)));
+		await deletePhoto(platform!.env.BUCKET, recipe.photoKey);
+		redirect(303, '/recettes');
+	}
+};

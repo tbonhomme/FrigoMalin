@@ -1,0 +1,170 @@
+import { fail } from '@sveltejs/kit';
+import { and, count, desc, eq, gt, isNull } from 'drizzle-orm';
+import type { Actions, PageServerLoad } from './$types';
+import {
+	householdInvitations,
+	households,
+	mealPlans,
+	memberships,
+	productCache,
+	recipes,
+	ROLES,
+	shoppingItems,
+	stockItems,
+	users,
+	type Role
+} from '$lib/server/db/schema';
+import { requireAdmin } from '$lib/server/guards';
+import { randomToken } from '$lib/server/auth';
+
+const INVITE_DAYS = 7;
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+export const load: PageServerLoad = async ({ locals, url, platform }) => {
+	const { household, db } = requireAdmin(locals, url);
+	const hid = household.id;
+
+	const [members, invitations, stats] = await Promise.all([
+		db
+			.select({ id: users.id, name: users.name, email: users.email, role: memberships.role, since: memberships.createdAt })
+			.from(memberships)
+			.innerJoin(users, eq(users.id, memberships.userId))
+			.where(eq(memberships.householdId, hid))
+			.orderBy(users.name),
+		db
+			.select()
+			.from(householdInvitations)
+			.where(
+				and(
+					eq(householdInvitations.householdId, hid),
+					isNull(householdInvitations.acceptedAt),
+					gt(householdInvitations.expiresAt, new Date())
+				)
+			)
+			.orderBy(desc(householdInvitations.createdAt)),
+		db.batch([
+			db.select({ n: count() }).from(stockItems).where(eq(stockItems.householdId, hid)),
+			db.select({ n: count() }).from(recipes).where(eq(recipes.householdId, hid)),
+			db.select({ n: count() }).from(mealPlans).where(eq(mealPlans.householdId, hid)),
+			db.select({ n: count() }).from(shoppingItems).where(eq(shoppingItems.householdId, hid)),
+			db.select({ n: count() }).from(productCache)
+		])
+	]);
+
+	return {
+		members,
+		invitations: invitations.map((i) => ({
+			id: i.id,
+			role: i.role,
+			expiresAt: i.expiresAt.toISOString(),
+			link: `${url.origin}/invitation/${i.token}`
+		})),
+		stats: {
+			stock: stats[0][0].n,
+			recipes: stats[1][0].n,
+			meals: stats[2][0].n,
+			shopping: stats[3][0].n,
+			productCache: stats[4][0].n
+		},
+		models: {
+			vision: platform?.env.AI_MODEL_VISION ?? '(défaut)',
+			text: platform?.env.AI_MODEL_TEXT ?? '(défaut)'
+		},
+		bindings: {
+			d1: Boolean(platform?.env.DB),
+			r2: Boolean(platform?.env.BUCKET),
+			ai: Boolean(platform?.env.AI)
+		}
+	};
+};
+
+async function adminCount(db: App.Locals['db'], hid: string) {
+	const r = await db
+		.select({ n: count() })
+		.from(memberships)
+		.where(and(eq(memberships.householdId, hid), eq(memberships.role, 'admin')))
+		.get();
+	return r?.n ?? 0;
+}
+
+export const actions: Actions = {
+	inviter: async ({ request, locals, url }) => {
+		const { household, user, db } = requireAdmin(locals, url);
+		const role = String((await request.formData()).get('role') ?? 'member') as Role;
+		if (!ROLES.includes(role)) return fail(400, { message: 'Rôle inconnu' });
+		await db.insert(householdInvitations).values({
+			id: crypto.randomUUID(),
+			householdId: household.id,
+			token: randomToken(24),
+			role,
+			createdBy: user.id,
+			expiresAt: new Date(Date.now() + INVITE_DAYS * 86_400_000)
+		});
+		return { ok: 'Invitation créée : copiez le lien et envoyez-le.' };
+	},
+	revoquer: async ({ request, locals, url }) => {
+		const { household, db } = requireAdmin(locals, url);
+		const id = String((await request.formData()).get('id') ?? '');
+		await db
+			.delete(householdInvitations)
+			.where(and(eq(householdInvitations.id, id), eq(householdInvitations.householdId, household.id)));
+		return { ok: 'Invitation révoquée' };
+	},
+	role: async ({ request, locals, url }) => {
+		const { household, db } = requireAdmin(locals, url);
+		const form = await request.formData();
+		const userId = String(form.get('userId') ?? '');
+		const role = String(form.get('role') ?? '') as Role;
+		if (!ROLES.includes(role)) return fail(400, { message: 'Rôle inconnu' });
+		const target = await db
+			.select()
+			.from(memberships)
+			.where(and(eq(memberships.householdId, household.id), eq(memberships.userId, userId)))
+			.get();
+		if (!target) return fail(404, { message: 'Membre introuvable' });
+		if (target.role === 'admin' && role !== 'admin' && (await adminCount(db, household.id)) <= 1) {
+			return fail(400, { message: 'Le foyer doit garder au moins un administrateur' });
+		}
+		await db
+			.update(memberships)
+			.set({ role })
+			.where(and(eq(memberships.householdId, household.id), eq(memberships.userId, userId)));
+		return { ok: 'Rôle mis à jour' };
+	},
+	retirer: async ({ request, locals, url }) => {
+		const { household, db } = requireAdmin(locals, url);
+		const userId = String((await request.formData()).get('userId') ?? '');
+		const target = await db
+			.select()
+			.from(memberships)
+			.where(and(eq(memberships.householdId, household.id), eq(memberships.userId, userId)))
+			.get();
+		if (!target) return fail(404, { message: 'Membre introuvable' });
+		if (target.role === 'admin' && (await adminCount(db, household.id)) <= 1) {
+			return fail(400, { message: 'Impossible de retirer le dernier administrateur' });
+		}
+		await db
+			.delete(memberships)
+			.where(and(eq(memberships.householdId, household.id), eq(memberships.userId, userId)));
+		return { ok: 'Membre retiré du foyer' };
+	},
+	foyer: async ({ request, locals, url }) => {
+		const { household, db } = requireAdmin(locals, url);
+		const form = await request.formData();
+		const name = String(form.get('name') ?? '').trim();
+		const reset = form.get('reset') === '1';
+		const primary = String(form.get('primary') ?? '');
+		const accent = String(form.get('accent') ?? '');
+		if (!name || name.length > 80) return fail(400, { message: 'Nom de foyer invalide' });
+		if (!reset && (!HEX.test(primary) || !HEX.test(accent))) return fail(400, { message: 'Couleur invalide' });
+		await db
+			.update(households)
+			.set({
+				name,
+				themePrimary: reset ? null : primary.toLowerCase(),
+				themeAccent: reset ? null : accent.toLowerCase()
+			})
+			.where(eq(households.id, household.id));
+		return { ok: reset ? 'Couleurs de la charte rétablies' : 'Paramètres enregistrés' };
+	}
+};
