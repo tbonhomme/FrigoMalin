@@ -2,9 +2,11 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { requireHousehold } from '$lib/server/guards';
 import { createRecipe, parseRecipePayload } from '$lib/server/recipes';
+import { stockForPicker } from '$lib/server/stock';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-	requireHousehold(locals, url);
+	const { household, db } = requireHousehold(locals, url);
+	return { stock: await stockForPicker(db, household.id) };
 };
 
 export const actions: Actions = {

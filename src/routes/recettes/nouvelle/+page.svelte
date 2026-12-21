@@ -6,6 +6,8 @@
 	import { onDestroy } from 'svelte';
 	import { compressImage, uploadPhoto } from '$lib/image';
 
+	let { data } = $props();
+
 	let recipe = $state<RecipeInput>({
 		title: '',
 		servings: 4,
@@ -158,7 +160,7 @@
 	</section>
 
 	<section class="card">
-		<RecipeEditor bind:recipe action="" {photoPending} />
+		<RecipeEditor bind:recipe action="" {photoPending} stock={data.stock} />
 	</section>
 </div>
 

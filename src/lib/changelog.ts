@@ -25,6 +25,18 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-21-ingredients-stock',
+		version: '1.11',
+		date: '2026-12-21',
+		title: 'Vos recettes puisent dans votre stock',
+		summary: 'En écrivant une recette, choisissez les ingrédients parmi les produits de votre stock.',
+		changes: [
+			{ kind: 'nouveau', text: 'Bouton « Piocher dans mon stock » dans l’éditeur de recette.', href: '/recettes/nouvelle' },
+			{ kind: 'nouveau', text: 'Suggestions du stock pendant la saisie d’un ingrédient.' },
+			{ kind: 'amelioration', text: 'Chaque ingrédient indique s’il est en stock, et en quelle quantité.' }
+		]
+	},
+	{
 		id: '2026-12-21-recette-agenda',
 		version: '1.10',
 		date: '2026-12-21',
