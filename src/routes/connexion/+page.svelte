@@ -23,7 +23,10 @@
 		}}
 	>
 		{#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
-		<label>E-mail <input name="email" type="email" autocomplete="email" required value={form?.email ?? ''} /></label>
+		<label>
+			E-mail ou identifiant
+			<input name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value={form?.email ?? ''} />
+		</label>
 		<label>Mot de passe <input name="password" type="password" autocomplete="current-password" required /></label>
 		<button class="btn btn-primary" disabled={busy}>Se connecter</button>
 	</form>

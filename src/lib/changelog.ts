@@ -38,6 +38,11 @@ export const CHANGELOG: ChangelogEntry[] = [
 			},
 			{ kind: 'nouveau', text: 'Chaque visiteur a sa propre démo, effacée automatiquement au bout de 24 heures.' },
 			{
+				kind: 'nouveau',
+				text: 'Connexion à la démo avec l’identifiant « demo » et le mot de passe « frigomalin ».',
+				href: '/connexion'
+			},
+			{
 				kind: 'amelioration',
 				text: "Inscription sur demande : écrivez à contact@thomasbonhomme.tech pour recevoir votre code d'accès. Les invitations familiales restent libres.",
 				href: '/inscription'

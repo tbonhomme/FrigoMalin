@@ -21,6 +21,10 @@
 	<form method="POST" action="?/entrer" onsubmit={() => (pending = true)}>
 		<button class="btn btn-accent" disabled={pending}>{pending ? 'Préparation de la démo…' : 'Entrer dans la démo'}</button>
 	</form>
+	<div class="creds small">
+		<p>Ou depuis la page <a href="/connexion">Connexion</a>, avec :</p>
+		<p>Identifiant <code>{data.login}</code> · Mot de passe <code>{data.password}</code></p>
+	</div>
 	<p class="small muted">Déjà convaincu ? <a href="/inscription">Demander un accès</a></p>
 </div>
 
@@ -38,5 +42,17 @@
 	}
 	h1 {
 		margin: 0;
+	}
+	.creds {
+		background: var(--primary-soft);
+		border-radius: 12px;
+		padding: 0.6rem 1rem;
+	}
+	.creds p {
+		margin: 0.15rem 0;
+	}
+	code {
+		font-size: 0.95em;
+		font-weight: 600;
 	}
 </style>

@@ -1,11 +1,11 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { createSession, destroySession } from '$lib/server/auth';
-import { createDemo, deleteDemo, DEMO_AI_LIMIT, DEMO_HOURS } from '$lib/server/demo';
+import { createDemo, deleteDemo, DEMO_AI_LIMIT, DEMO_HOURS, DEMO_LOGIN, DEMO_PASSWORD } from '$lib/server/demo';
 
 export const load: PageServerLoad = ({ locals }) => {
 	if (locals.user && locals.household) redirect(303, '/');
-	return { hours: DEMO_HOURS, aiLimit: DEMO_AI_LIMIT };
+	return { hours: DEMO_HOURS, aiLimit: DEMO_AI_LIMIT, login: DEMO_LOGIN, password: DEMO_PASSWORD };
 };
 
 export const actions: Actions = {

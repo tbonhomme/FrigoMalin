@@ -18,6 +18,9 @@ import { ACCESS_EMAIL } from '$lib/access';
 /** Domaine réservé (.invalid ne peut recevoir aucun e-mail) */
 export const DEMO_EMAIL_DOMAIN = '@demo.frigomalin.invalid';
 export const DEMO_HOURS = 24;
+/** Identifiants publics de la démo, affichés sur /demo : chaque connexion ouvre une démo neuve */
+export const DEMO_LOGIN = 'demo';
+export const DEMO_PASSWORD = 'frigomalin';
 /** Nombre d'utilisations de l'IA offertes par foyer de démo */
 export const DEMO_AI_LIMIT = 5;
 /** Garde-fou contre les robots : nombre maximal de démos actives */
