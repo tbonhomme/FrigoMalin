@@ -1,11 +1,12 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { and, eq } from 'drizzle-orm';
 import type { Actions, PageServerLoad } from './$types';
-import { households, memberships } from '$lib/server/db/schema';
 import { requireUser } from '$lib/server/guards';
-import { setActiveHousehold } from '$lib/server/auth';
 import { acceptInvitation, createHousehold } from '$lib/server/households';
 import { isDemoEmail } from '$lib/server/demo';
+import { deleteAccount } from '$lib/server/account';
+import { destroySession, setActiveHousehold, verifyPassword } from '$lib/server/auth';
+import { households, memberships, users } from '$lib/server/db/schema';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = requireUser(locals, url);
@@ -15,7 +16,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		.innerJoin(households, eq(households.id, memberships.householdId))
 		.where(eq(memberships.userId, user.id))
 		.orderBy(households.name);
-	return { households: list };
+	return { households: list, isDemo: isDemoEmail(user.email) };
 };
 
 /** Extrait le jeton d'un lien d'invitation complet ou d'un jeton collé seul */
@@ -43,6 +44,18 @@ export const actions: Actions = {
 		if (!id) return fail(400, { action: 'rejoindre', message: 'Invitation invalide, expirée ou déjà utilisée' });
 		await setActiveHousehold(locals.db, locals.sessionId!, id);
 		redirect(303, '/');
+	},
+	/** Droit à l'effacement : supprime le compte après confirmation du mot de passe */
+	supprimer: async ({ request, locals, url, cookies, platform }) => {
+		const user = requireUser(locals, url);
+		const password = String((await request.formData()).get('password') ?? '');
+		const row = await locals.db.select().from(users).where(eq(users.id, user.id)).get();
+		if (!row) redirect(303, '/');
+		if (!isDemoEmail(user.email) && !(await verifyPassword(password, row.passwordHash)))
+			return fail(400, { action: 'supprimer', message: 'Mot de passe incorrect : le compte n’a pas été supprimé' });
+		await destroySession(locals.db, cookies);
+		await deleteAccount(locals.db, platform?.env.BUCKET, user.id);
+		redirect(303, '/?compte=supprime');
 	},
 	activer: async ({ request, locals, url }) => {
 		const user = requireUser(locals, url);

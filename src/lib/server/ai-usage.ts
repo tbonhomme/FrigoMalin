@@ -1,4 +1,4 @@
-import { and, gte, sql } from 'drizzle-orm';
+import { and, gte, lt, sql } from 'drizzle-orm';
 import { aiUsage } from '$lib/server/db/schema';
 import {
 	FEATURES,
@@ -14,6 +14,8 @@ import type { OnAiCall } from '$lib/server/ai';
 
 type Db = App.Locals['db'];
 const DAY = 86_400_000;
+/** Durée de conservation du journal des appels IA */
+export const RETENTION_DAYS = 395;
 
 /**
  * Renvoie un callback qui enregistre chaque appel IA réussi. L'écriture se fait
@@ -68,6 +70,8 @@ export interface PeriodUsage {
 
 /** Synthèse de la consommation du compte Cloudflare (tous foyers confondus). */
 export async function loadAiUsage(db: Db, householdId: string, now = new Date()) {
+	// Conservation limitée à 13 mois (voir la politique de confidentialité)
+	await db.delete(aiUsage).where(lt(aiUsage.createdAt, new Date(now.getTime() - RETENTION_DAYS * DAY)));
 	const today = utcDayStart(now);
 	const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
 	const from = Math.min(monthStart, today - 29 * DAY);

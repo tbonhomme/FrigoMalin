@@ -32,8 +32,8 @@ const C = {
 	card: '#ffffff',
 	border: '#e5e7eb'
 };
-const DISPLAY = '"Plus Jakarta Sans", system-ui, sans-serif';
-const BODY = 'Inter, system-ui, sans-serif';
+const DISPLAY = '"Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif';
+const BODY = '"Inter Variable", Inter, system-ui, sans-serif';
 
 async function loadFonts() {
 	if (typeof document === 'undefined' || !document.fonts) return;

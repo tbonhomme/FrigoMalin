@@ -10,6 +10,7 @@ import { aiUsage, households, mealPlans, memberships, shoppingItems, stockItems,
 import { hashPassword, randomToken } from './auth';
 import { createRecipe } from './recipes';
 import { AiError } from './ai';
+import { deletePhotos } from './account';
 import { addDays, toISODate } from '$lib/dates';
 import { nameKey } from '$lib/units';
 import type { RecipeInput } from '$lib/recipe-types';
@@ -39,16 +40,7 @@ export async function purgeExpiredDemos(db: Database, bucket: Bucket, now = new 
 		.limit(50);
 	const ids = expired.map((h) => h.id);
 	if (ids.length) {
-		if (bucket) {
-			for (const id of ids) {
-				let cursor: string | undefined;
-				do {
-					const list = await bucket.list({ prefix: `${id}/`, cursor });
-					if (list.objects.length) await bucket.delete(list.objects.map((o) => o.key));
-					cursor = list.truncated ? list.cursor : undefined;
-				} while (cursor);
-			}
-		}
+		for (const id of ids) await deletePhotos(bucket, id);
 		await db.delete(households).where(inArray(households.id, ids));
 	}
 	// Comptes de démo plus vieux que la durée de vie d'un foyer (+1 h de marge)

@@ -60,11 +60,36 @@
 	<form method="POST" action="/deconnexion">
 		<button class="btn btn-ghost"><LogOut size={18} strokeWidth={1.75} /> Se déconnecter</button>
 	</form>
+
+	<details class="card danger-zone" open={form?.action === 'supprimer'}>
+		<summary>Supprimer mon compte</summary>
+		<div class="stack">
+			<p class="small">
+				Votre compte et vos sessions sont effacés définitivement. Un foyer dont vous êtes le seul membre est supprimé avec
+				son stock, ses recettes et ses photos. Un foyer partagé reste à votre famille. Voir la
+				<a href="/confidentialite">politique de confidentialité</a>.
+			</p>
+			<form method="POST" action="?/supprimer" class="stack" use:enhance>
+				{#if !data.isDemo}
+					<label>Mot de passe pour confirmer <input name="password" type="password" autocomplete="current-password" required /></label>
+				{/if}
+				<button class="btn btn-danger">Supprimer définitivement mon compte</button>
+			</form>
+		</div>
+	</details>
 </div>
 
 <style>
 	.page {
 		max-width: 760px;
 		margin: 0 auto;
+	}
+	.danger-zone summary {
+		cursor: pointer;
+		font-weight: 600;
+		color: var(--status-urgent);
+	}
+	.danger-zone[open] summary {
+		margin-bottom: 0.75rem;
 	}
 </style>
