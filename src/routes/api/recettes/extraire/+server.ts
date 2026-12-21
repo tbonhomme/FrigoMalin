@@ -1,7 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { requireHousehold } from '$lib/server/guards';
-import { extractRecipeFromImage } from '$lib/server/ai';
+import { extractRecipeFromImage, friendlyAiError } from '$lib/server/ai';
 
 /** Numérisation d'une page de magazine : photo → Workers AI → recette structurée (photo non conservée) */
 export const POST: RequestHandler = async ({ request, locals, platform }) => {
@@ -24,8 +24,7 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 		return json(
 			{
 				message:
-					(e instanceof Error ? e.message : 'Extraction impossible') +
-					'. Vous pouvez saisir la recette à la main.'
+					friendlyAiError(e).message + '. Vous pouvez aussi saisir la recette à la main.'
 			},
 			{ status: 422 }
 		);
