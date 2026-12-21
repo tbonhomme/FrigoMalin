@@ -136,6 +136,27 @@ export const productCache = sqliteTable('product_cache', {
 	fetchedAt: integer('fetched_at', { mode: 'timestamp_ms' }).notNull()
 });
 
+/** Journal des appels Workers AI, pour suivre la consommation de neurones */
+export const aiUsage = sqliteTable(
+	'ai_usage',
+	{
+		id: text('id').primaryKey(),
+		householdId: text('household_id').references(() => households.id, { onDelete: 'set null' }),
+		userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+		/** scan | idees | image (voir $lib/ai-usage) */
+		feature: text('feature').notNull(),
+		model: text('model').notNull(),
+		inputTokens: integer('input_tokens').notNull().default(0),
+		outputTokens: integer('output_tokens').notNull().default(0),
+		/** Neurones estimés d'après la grille tarifaire */
+		neurons: real('neurons').notNull(),
+		/** 1 si les tokens viennent de la réponse de l'IA, 0 si estimés */
+		measured: integer('measured', { mode: 'boolean' }).notNull().default(false),
+		createdAt: createdAt()
+	},
+	(t) => [index('ai_usage_created_idx').on(t.createdAt)]
+);
+
 export const recipes = sqliteTable(
 	'recipes',
 	{

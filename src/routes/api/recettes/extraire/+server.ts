@@ -2,11 +2,12 @@ import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { requireHousehold } from '$lib/server/guards';
 import { extractRecipeFromImage, friendlyAiError } from '$lib/server/ai';
+import { aiUsageRecorder } from '$lib/server/ai-usage';
 
 /** Numérisation d'une page de magazine : photo → Workers AI → recette structurée (photo non conservée) */
 export const POST: RequestHandler = async ({ request, locals, platform }) => {
 	if (!locals.user || !locals.household) error(401, 'Connexion requise');
-	requireHousehold(locals);
+	const { household, user, db } = requireHousehold(locals);
 	const env = platform!.env;
 
 	const form = await request.formData();
@@ -17,7 +18,12 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 	const bytes = new Uint8Array(await photo.arrayBuffer());
 
 	try {
-		const recipe = await extractRecipeFromImage(env, bytes, photo.type);
+		const recipe = await extractRecipeFromImage(
+			env,
+			bytes,
+			photo.type,
+			aiUsageRecorder(db, platform, { householdId: household.id, userId: user.id }, 'scan')
+		);
 		return json({ recipe });
 	} catch (e) {
 		console.error('extraction magazine', e);

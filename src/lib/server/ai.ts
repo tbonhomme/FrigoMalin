@@ -5,6 +5,7 @@
  */
 
 import { normalizeTags, TAG_KEYS } from '$lib/recipe-tags';
+import { imageNeurons, textNeurons } from '$lib/ai-usage';
 
 export interface AiIngredient {
 	name: string;
@@ -33,6 +34,44 @@ const RECIPE_SHAPE = `{"title": string, "servings": number, "ingredients": [{"na
 const TAGS_RULE = `Pour "tags", choisis toutes les catégories qui s'appliquent parmi : ${TAG_KEYS.join(', ')}. Mets toujours "sale" ou "sucre", et le type de plat (apero, entree, plat, dessert…).`;
 
 type Env = App.Platform['env'];
+
+/** Appel IA réussi, transmis à l'appelant pour le suivi de consommation. */
+export interface AiCall {
+	model: string;
+	inputTokens: number;
+	outputTokens: number;
+	neurons: number;
+	/** true si les tokens viennent de la réponse, false s'ils sont estimés */
+	measured: boolean;
+}
+export type OnAiCall = (call: AiCall) => void;
+
+/** Une image envoyée à un modèle vision compte pour environ 1 500 tokens. */
+const IMAGE_TOKENS_ESTIMATE = 1500;
+
+/** Estimation grossière (≈ 4 caractères par token) quand l'IA ne renvoie pas `usage`. */
+function estimateTokens(messages: unknown[]): number {
+	let chars = 0;
+	let images = 0;
+	for (const m of messages as { content: unknown }[]) {
+		if (typeof m.content === 'string') chars += m.content.length;
+		else if (Array.isArray(m.content))
+			for (const part of m.content as { type: string; text?: string }[]) {
+				if (part.type === 'text') chars += part.text?.length ?? 0;
+				else images++;
+			}
+	}
+	return Math.ceil(chars / 4) + images * IMAGE_TOKENS_ESTIMATE;
+}
+
+/** Extrait l'usage réel de la réponse, sinon l'estime. */
+export function callUsage(model: string, messages: unknown[], output: string, usage: unknown): AiCall {
+	const u = (usage ?? {}) as { prompt_tokens?: unknown; completion_tokens?: unknown };
+	const measured = typeof u.prompt_tokens === 'number' && typeof u.completion_tokens === 'number';
+	const inputTokens = measured ? (u.prompt_tokens as number) : estimateTokens(messages);
+	const outputTokens = measured ? (u.completion_tokens as number) : Math.ceil(output.length / 4);
+	return { model, inputTokens, outputTokens, neurons: textNeurons(model, inputTokens, outputTokens), measured };
+}
 
 /** Erreur affichable telle quelle à l'utilisateur (en français). */
 export class AiError extends Error {}
@@ -65,7 +104,13 @@ function modelList(configured: string | undefined, defaults: string[]): string[]
 	return [...new Set([...list, ...defaults])];
 }
 
-async function runChat(env: Env, models: string[], messages: unknown[], maxTokens = 2500): Promise<string> {
+async function runChat(
+	env: Env,
+	models: string[],
+	messages: unknown[],
+	maxTokens = 2500,
+	onCall?: OnAiCall
+): Promise<string> {
 	if (!env.AI) throw new AiError("L'IA n'est pas configurée sur ce serveur");
 	let last: unknown;
 	for (const model of models) {
@@ -74,7 +119,9 @@ async function runChat(env: Env, models: string[], messages: unknown[], maxToken
 			const res: any = await (env.AI as any).run(model, { messages, max_tokens: maxTokens, temperature: 0.3 });
 			const out = res?.response ?? res?.choices?.[0]?.message?.content ?? res?.result?.response;
 			if (out == null) throw new AiError("L'IA a renvoyé une réponse vide, réessayez");
-			return typeof out === 'string' ? out : JSON.stringify(out);
+			const text = typeof out === 'string' ? out : JSON.stringify(out);
+			onCall?.(callUsage(model, messages, text, res?.usage));
+			return text;
 		} catch (e) {
 			last = e;
 			const raw = e instanceof Error ? e.message : String(e);
@@ -120,13 +167,18 @@ function sanitizeRecipe(r: Partial<AiRecipe> | undefined): AiRecipe | null {
 }
 
 /** Numérisation : photo d'une page de magazine → recette structurée */
-export async function extractRecipeFromImage(env: Env, bytes: Uint8Array, mime: string): Promise<AiRecipe> {
+export async function extractRecipeFromImage(
+	env: Env,
+	bytes: Uint8Array,
+	mime: string,
+	onCall?: OnAiCall
+): Promise<AiRecipe> {
 	let bin = '';
 	for (let i = 0; i < bytes.length; i += 0x8000) {
 		bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
 	}
 	const dataUrl = `data:${mime};base64,${btoa(bin)}`;
-	const text = await runChat(env, modelList(env.AI_MODEL_VISION, DEFAULT_VISION_MODELS), [
+	const messages = [
 		{
 			role: 'system',
 			content: `Tu es un assistant culinaire. Tu lis des pages de magazines de cuisine en français et tu en extrais la recette. Réponds UNIQUEMENT avec un objet JSON de la forme ${RECIPE_SHAPE}. Recopie fidèlement les quantités ; mets null si elle est absente (« sel, poivre »). Une étape par élément de "steps", sans numéro. ${TAGS_RULE}`
@@ -138,7 +190,8 @@ export async function extractRecipeFromImage(env: Env, bytes: Uint8Array, mime: 
 				{ type: 'image_url', image_url: { url: dataUrl } }
 			]
 		}
-	]);
+	];
+	const text = await runChat(env, modelList(env.AI_MODEL_VISION, DEFAULT_VISION_MODELS), messages, 2500, onCall);
 	const recipe = sanitizeRecipe(extractJson<AiRecipe>(text));
 	if (!recipe) throw new AiError("Aucune recette n'a été reconnue sur la photo");
 	return recipe;
@@ -149,7 +202,8 @@ export async function generateRecipesFromStock(
 	env: Env,
 	stock: { name: string; quantity: string; zone: string; urgent: boolean }[],
 	wishes: string,
-	count = 3
+	count = 3,
+	onCall?: OnAiCall
 ): Promise<AiRecipe[]> {
 	const list = stock
 		.map((s) => `- ${s.name} (${s.quantity}, ${s.zone}${s.urgent ? ', À CONSOMMER VITE' : ''})`)
@@ -167,7 +221,8 @@ export async function generateRecipesFromStock(
 				content: `Ingrédients disponibles :\n${list || '(stock vide)'}\n\n${wishes ? `Envies : ${wishes}\n\n` : ''}Propose ${count} recettes différentes.`
 			}
 		],
-		4000
+		4000,
+		onCall
 	);
 	const parsed = extractJson<{ recipes?: Partial<AiRecipe>[] }>(text);
 	return (parsed.recipes ?? []).map(sanitizeRecipe).filter((r): r is AiRecipe => r !== null);
@@ -176,7 +231,14 @@ export async function generateRecipesFromStock(
 const DEFAULT_IMAGE_MODELS = ['@cf/black-forest-labs/flux-1-schnell'];
 
 /** Photo appétissante générée à partir du titre et des ingrédients (JPEG). */
-export async function generateRecipeImage(env: Env, title: string, ingredients: string[]): Promise<Uint8Array> {
+const IMAGE_STEPS = 6;
+
+export async function generateRecipeImage(
+	env: Env,
+	title: string,
+	ingredients: string[],
+	onCall?: OnAiCall
+): Promise<Uint8Array> {
 	if (!env.AI) throw new AiError("L'IA n'est pas configurée sur ce serveur");
 	const prompt =
 		`Professional food photography of the French home-cooked dish "${title.slice(0, 120)}"` +
@@ -186,12 +248,13 @@ export async function generateRecipeImage(env: Env, title: string, ingredients: 
 	for (const model of modelList(env.AI_MODEL_IMAGE, DEFAULT_IMAGE_MODELS)) {
 		try {
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			const res: any = await (env.AI as any).run(model, { prompt, steps: 6 });
+			const res: any = await (env.AI as any).run(model, { prompt, steps: IMAGE_STEPS });
 			const b64: unknown = res?.image ?? res?.result?.image;
 			if (typeof b64 !== 'string' || !b64) throw new AiError("L'IA n'a pas renvoyé d'image, réessayez");
 			const bin = atob(b64);
 			const bytes = new Uint8Array(bin.length);
 			for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+			onCall?.({ model, inputTokens: 0, outputTokens: 0, neurons: imageNeurons(model, IMAGE_STEPS), measured: false });
 			return bytes;
 		} catch (e) {
 			last = e;

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import AiUsage from '$lib/components/AiUsage.svelte';
 
 	let { data, form } = $props();
 	let copied = $state<string | null>(null);
@@ -96,6 +97,8 @@
 		</form>
 	</section>
 
+	<AiUsage usage={data.aiUsage} />
+
 	<section class="card stack">
 		<h2>Supervision technique</h2>
 		<div class="form-grid num">
@@ -109,7 +112,7 @@
 			<span class="badge {data.bindings.d1 ? '' : 'badge-accent'}">D1 {data.bindings.d1 ? 'OK' : 'absent'}</span>
 			<span class="badge {data.bindings.ai ? '' : 'badge-accent'}">Workers AI {data.bindings.ai ? 'OK' : 'absent'}</span>
 		</div>
-		<p class="muted small">Modèle vision : <code>{data.models.vision}</code><br />Modèle texte : <code>{data.models.text}</code></p>
+		<p class="muted small">Modèle vision : <code>{data.models.vision}</code><br />Modèle texte : <code>{data.models.text}</code><br />Modèle image : <code>{data.models.image}</code></p>
 	</section>
 </div>
 

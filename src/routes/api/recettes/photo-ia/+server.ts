@@ -2,12 +2,13 @@ import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { requireHousehold } from '$lib/server/guards';
 import { friendlyAiError, generateRecipeImage } from '$lib/server/ai';
+import { aiUsageRecorder } from '$lib/server/ai-usage';
 import { putPhoto, requireBucket } from '$lib/server/photos';
 
 /** Génère une photo de la recette avec l'IA et la range dans R2. */
 export const POST: RequestHandler = async ({ request, locals, platform }) => {
 	if (!locals.user || !locals.household) error(401, 'Connexion requise');
-	const { household } = requireHousehold(locals);
+	const { household, user, db } = requireHousehold(locals);
 	const env = platform!.env;
 	const bucket = requireBucket(env);
 	const body = (await request.json().catch(() => ({}))) as { title?: unknown; ingredients?: unknown };
@@ -17,7 +18,12 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 		.map((i) => String(i).trim().slice(0, 60))
 		.filter(Boolean);
 	try {
-		const jpeg = await generateRecipeImage(env, title, ingredients);
+		const jpeg = await generateRecipeImage(
+			env,
+			title,
+			ingredients,
+			aiUsageRecorder(db, platform, { householdId: household.id, userId: user.id }, 'image')
+		);
 		const key = await putPhoto(bucket, household.id, 'recettes', jpeg, 'image/jpeg');
 		return json({ key });
 	} catch (e) {

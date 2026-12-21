@@ -25,6 +25,23 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-21-conso-ia',
+		version: '1.6',
+		date: '2026-12-21',
+		title: "Suivez la consommation de l'IA",
+		summary:
+			"Les administrateurs voient combien d'IA est utilisée, par jour, semaine ou mois, face à la limite de l'offre gratuite.",
+		changes: [
+			{
+				kind: 'nouveau',
+				text: "Jauge du jour, de la semaine et du mois dans l'administration, avec ce qu'il reste avant la limite gratuite.",
+				href: '/admin'
+			},
+			{ kind: 'nouveau', text: 'Graphique des 30 derniers jours et détail par fonction (numérisation, idées, photos).' },
+			{ kind: 'nouveau', text: "Estimation du coût sur l'offre payante, pour savoir quand passer à la version pro." }
+		]
+	},
+	{
 		id: '2026-12-21-photos',
 		version: '1.5',
 		date: '2026-12-21',
