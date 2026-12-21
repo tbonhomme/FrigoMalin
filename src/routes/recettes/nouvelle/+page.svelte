@@ -2,7 +2,8 @@
 	import RecipeEditor from '$lib/components/RecipeEditor.svelte';
 	import type { RecipeInput } from '$lib/recipe-types';
 	import Camera from '@lucide/svelte/icons/camera';
-	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import ScanProgress from '$lib/components/ScanProgress.svelte';
+	import { onDestroy } from 'svelte';
 
 	let recipe = $state<RecipeInput>({
 		title: '',
@@ -16,6 +17,54 @@
 	let scanError = $state<string | null>(null);
 	let scanOk = $state(false);
 	let preview = $state<string | null>(null);
+	let progress = $state(0);
+	let progressLabel = $state('');
+	let timer: ReturnType<typeof setInterval> | undefined;
+	let aiStarted = false;
+
+	function stopTimer() {
+		if (timer) clearInterval(timer);
+		timer = undefined;
+	}
+	onDestroy(stopTimer);
+
+	/** Lecture par l'IA : avancement estimé, de 30 % vers 95 % (jamais atteint). */
+	function startAiEstimate() {
+		if (aiStarted) return;
+		aiStarted = true;
+		stopTimer();
+		progressLabel = "L'IA lit la recette…";
+		const start = Date.now();
+		timer = setInterval(() => {
+			const s = (Date.now() - start) / 1000;
+			progress = 30 + 65 * (1 - Math.exp(-s / 12));
+			if (s > 8) progressLabel = 'Repérage des ingrédients et des étapes…';
+			if (s > 25) progressLabel = 'Encore un instant, la recette est longue…';
+		}, 250);
+	}
+
+	/** Envoi avec suivi réel de l'upload (0 → 30 %), puis estimation pendant la lecture. */
+	function upload(body: FormData): Promise<{ status: number; data: { recipe?: RecipeInput; message?: string } }> {
+		return new Promise((resolve, reject) => {
+			const xhr = new XMLHttpRequest();
+			xhr.open('POST', '/api/recettes/extraire');
+			xhr.responseType = 'json';
+			aiStarted = false;
+			xhr.upload.onprogress = (ev) => {
+				if (!ev.lengthComputable || aiStarted) return;
+				progress = 5 + 25 * (ev.loaded / ev.total);
+				if (ev.loaded >= ev.total) startAiEstimate();
+			};
+			xhr.upload.onload = () => startAiEstimate();
+			// Certains navigateurs ne signalent pas la fin de l'envoi : on bascule quand même
+			setTimeout(startAiEstimate, 2500);
+			xhr.onload = () => resolve({ status: xhr.status, data: xhr.response ?? {} });
+			xhr.onerror = () => reject(new Error('Connexion impossible, vérifiez votre réseau'));
+			xhr.ontimeout = () => reject(new Error("L'IA a mis trop de temps à répondre, réessayez"));
+			xhr.timeout = 120_000;
+			xhr.send(body);
+		});
+	}
 
 	/** Réduit la photo (1600 px max, JPEG) : envoi plus rapide et meilleure lecture par l'IA */
 	async function downscale(file: File): Promise<Blob> {
@@ -37,18 +86,27 @@
 		scanOk = false;
 		if (preview) URL.revokeObjectURL(preview);
 		preview = URL.createObjectURL(file);
+		progress = 0;
+		progressLabel = 'Préparation de la photo…';
 		try {
 			const body = new FormData();
 			body.append('photo', await downscale(file), 'magazine.jpg');
-			const res = await fetch('/api/recettes/extraire', { method: 'POST', body });
-			const data = (await res.json().catch(() => ({}))) as { recipe?: RecipeInput; message?: string };
-			if (!res.ok || !data.recipe) throw new Error(data.message ?? 'Extraction impossible');
+			progress = 5;
+			progressLabel = 'Envoi de la photo…';
+			const { status, data } = await upload(body);
+			if (status >= 400 || !data.recipe) throw new Error(data.message ?? 'Extraction impossible');
+			stopTimer();
+			progress = 100;
+			progressLabel = 'Recette lue !';
+			await new Promise((r) => setTimeout(r, 400));
 			recipe = { ...data.recipe, source: 'magazine' };
 			scanOk = true;
 		} catch (err) {
 			scanError = err instanceof Error ? err.message : 'Extraction impossible';
 		} finally {
+			stopTimer();
 			scanning = false;
+			(e.target as HTMLInputElement).value = '';
 		}
 	}
 </script>
@@ -63,16 +121,20 @@
 
 	<section class="card stack scan">
 		<div class="row">
-			{#if preview}<img class="thumb" src={preview} alt="Page de magazine" />{/if}
+			{#if preview && !scanning}<img class="thumb" src={preview} alt="Page de magazine" />{/if}
 			<div>
 				<h2>Numériser une page de magazine</h2>
 				<p class="muted small">Prenez la recette en photo : titre, ingrédients et étapes seront remplis automatiquement. La photo sert uniquement à la lecture et n'est pas conservée. Relisez avant d'enregistrer.</p>
 			</div>
 		</div>
-		<label class="btn btn-accent" aria-disabled={scanning}>
-			{#if scanning}<Sparkles size={18} /> Lecture de la recette…{:else}<Camera size={18} strokeWidth={2} /> Prendre une photo ou choisir dans la galerie{/if}
-			<input class="sr-only" type="file" accept="image/*" onchange={onMagazine} disabled={scanning} />
-		</label>
+		{#if scanning}
+			<ScanProgress percent={progress} label={progressLabel} image={preview} />
+		{:else}
+			<label class="btn btn-accent">
+				<Camera size={18} strokeWidth={2} /> {scanOk || scanError ? 'Lire une autre photo' : 'Prendre une photo ou choisir dans la galerie'}
+				<input class="sr-only" type="file" accept="image/*" onchange={onMagazine} />
+			</label>
+		{/if}
 		{#if scanOk}<p class="alert alert-ok" role="status">Recette extraite ✓ Vérifiez les quantités puis enregistrez.</p>{/if}
 		{#if scanError}<p class="alert" role="alert">{scanError}</p>{/if}
 	</section>

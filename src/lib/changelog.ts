@@ -38,7 +38,16 @@ export const CHANGELOG: ChangelogEntry[] = [
 			},
 			{ kind: 'nouveau', text: 'Légende prête à copier avec les ingrédients et les hashtags #FrigoMalin #antigaspi.' },
 			{ kind: 'nouveau', text: 'Cette page Nouveautés, pour suivre les évolutions de l’appli.' },
-			{ kind: 'amelioration', text: 'La page d’accueil présente mieux FrigoMalin : l’appli anti-gaspi qui évite d’acheter en double.' }
+			{ kind: 'amelioration', text: 'La page d’accueil présente mieux FrigoMalin : l’appli anti-gaspi qui évite d’acheter en double.' },
+			{
+				kind: 'amelioration',
+				text: 'Numérisation d’une recette : une barre animée avec pourcentage montre où en est la lecture de la photo.',
+				href: '/recettes/nouvelle'
+			},
+			{
+				kind: 'correction',
+				text: 'La numérisation des recettes de magazines fonctionne à nouveau, et les erreurs s’affichent en français clair.'
+			}
 		]
 	},
 	{

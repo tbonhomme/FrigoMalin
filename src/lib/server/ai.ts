@@ -17,19 +17,67 @@ export interface AiRecipe {
 	steps: string[];
 }
 
-const DEFAULT_MODEL = '@cf/deepseek-ai/deepseek-v4.1-flash-1214';
+/**
+ * Modèles disponibles sur l'offre Workers Free (gratuite). Le premier qui répond
+ * est utilisé ; les suivants servent de secours si un modèle est retiré de
+ * l'offre gratuite ou saturé. Gemma 4 lit aussi les images.
+ */
+const DEFAULT_VISION_MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
+const DEFAULT_TEXT_MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash'];
 
 const RECIPE_SHAPE = `{"title": string, "servings": number, "ingredients": [{"name": string, "quantity": number | null, "unit": "g" | "kg" | "ml" | "cl" | "l" | "piece" | "c.s." | "c.c."}], "steps": [string]}`;
 
 type Env = App.Platform['env'];
 
-async function runChat(env: Env, model: string, messages: unknown[], maxTokens = 2500): Promise<string> {
-	if (!env.AI) throw new Error('Workers AI indisponible (binding AI manquant)');
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	const res: any = await (env.AI as any).run(model, { messages, max_tokens: maxTokens, temperature: 0.3 });
-	const out = res?.response ?? res?.choices?.[0]?.message?.content ?? res?.result?.response;
-	if (out == null) throw new Error("Réponse vide de l'IA");
-	return typeof out === 'string' ? out : JSON.stringify(out);
+/** Erreur affichable telle quelle à l'utilisateur (en français). */
+export class AiError extends Error {}
+
+/** Traduit les erreurs Workers AI en messages compréhensibles. */
+export function friendlyAiError(e: unknown): AiError {
+	if (e instanceof AiError) return e;
+	const raw = e instanceof Error ? e.message : String(e);
+	if (/5035|not available on the Workers Free plan|Upgrade to access/i.test(raw))
+		return new AiError("Le modèle d'IA n'est pas inclus dans l'offre gratuite");
+	if (/4006|neurons|daily free allocation/i.test(raw))
+		return new AiError("Le quota gratuit d'IA du jour est épuisé, réessayez demain");
+	if (/3040|429|capacity|rate limit|Too many/i.test(raw))
+		return new AiError("L'IA est très sollicitée en ce moment, réessayez dans une minute");
+	if (/timeout|timed out|3007|3046/i.test(raw)) return new AiError("L'IA a mis trop de temps à répondre, réessayez");
+	if (/5006|5021|image|too large|payload/i.test(raw))
+		return new AiError("L'image n'a pas pu être lue : essayez une photo plus nette ou moins lourde");
+	return new AiError("L'IA n'a pas pu traiter la demande");
+}
+
+/** Erreurs pour lesquelles on essaie le modèle de secours. */
+const isModelUnavailable = (raw: string) =>
+	/5035|5007|not available|No such model|3040|capacity|deprecated|5018/i.test(raw);
+
+function modelList(configured: string | undefined, defaults: string[]): string[] {
+	const list = (configured ?? '')
+		.split(',')
+		.map((m) => m.trim())
+		.filter(Boolean);
+	return [...new Set([...list, ...defaults])];
+}
+
+async function runChat(env: Env, models: string[], messages: unknown[], maxTokens = 2500): Promise<string> {
+	if (!env.AI) throw new AiError("L'IA n'est pas configurée sur ce serveur");
+	let last: unknown;
+	for (const model of models) {
+		try {
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			const res: any = await (env.AI as any).run(model, { messages, max_tokens: maxTokens, temperature: 0.3 });
+			const out = res?.response ?? res?.choices?.[0]?.message?.content ?? res?.result?.response;
+			if (out == null) throw new AiError("L'IA a renvoyé une réponse vide, réessayez");
+			return typeof out === 'string' ? out : JSON.stringify(out);
+		} catch (e) {
+			last = e;
+			const raw = e instanceof Error ? e.message : String(e);
+			console.error(`Workers AI ${model}:`, raw);
+			if (!isModelUnavailable(raw)) break;
+		}
+	}
+	throw friendlyAiError(last);
 }
 
 /** Extrait le premier objet JSON d'une réponse (tolère ```json, <think>, texte autour) */
@@ -37,8 +85,12 @@ export function extractJson<T>(text: string): T {
 	const cleaned = text.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/```(?:json)?/g, '');
 	const start = cleaned.indexOf('{');
 	const end = cleaned.lastIndexOf('}');
-	if (start === -1 || end <= start) throw new Error("L'IA n'a pas renvoyé de JSON exploitable");
-	return JSON.parse(cleaned.slice(start, end + 1)) as T;
+	if (start === -1 || end <= start) throw new AiError("L'IA n'a pas su lire la recette, réessayez avec une autre photo");
+	try {
+		return JSON.parse(cleaned.slice(start, end + 1)) as T;
+	} catch {
+		throw new AiError("L'IA a renvoyé une réponse illisible, réessayez");
+	}
 }
 
 function sanitizeRecipe(r: Partial<AiRecipe> | undefined): AiRecipe | null {
@@ -68,7 +120,7 @@ export async function extractRecipeFromImage(env: Env, bytes: Uint8Array, mime: 
 		bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
 	}
 	const dataUrl = `data:${mime};base64,${btoa(bin)}`;
-	const text = await runChat(env, env.AI_MODEL_VISION || DEFAULT_MODEL, [
+	const text = await runChat(env, modelList(env.AI_MODEL_VISION, DEFAULT_VISION_MODELS), [
 		{
 			role: 'system',
 			content: `Tu es un assistant culinaire. Tu lis des pages de magazines de cuisine en français et tu en extrais la recette. Réponds UNIQUEMENT avec un objet JSON de la forme ${RECIPE_SHAPE}. Recopie fidèlement les quantités ; mets null si elle est absente (« sel, poivre »). Une étape par élément de "steps", sans numéro.`
@@ -82,7 +134,7 @@ export async function extractRecipeFromImage(env: Env, bytes: Uint8Array, mime: 
 		}
 	]);
 	const recipe = sanitizeRecipe(extractJson<AiRecipe>(text));
-	if (!recipe) throw new Error("Aucune recette n'a été reconnue sur la photo");
+	if (!recipe) throw new AiError("Aucune recette n'a été reconnue sur la photo");
 	return recipe;
 }
 
@@ -98,7 +150,7 @@ export async function generateRecipesFromStock(
 		.join('\n');
 	const text = await runChat(
 		env,
-		env.AI_MODEL_TEXT || DEFAULT_MODEL,
+		modelList(env.AI_MODEL_TEXT, DEFAULT_TEXT_MODELS),
 		[
 			{
 				role: 'system',

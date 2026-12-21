@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { AiError, extractJson, friendlyAiError } from './ai';
+
+describe('friendlyAiError', () => {
+	it('traduit le refus de l’offre gratuite', () => {
+		const e = friendlyAiError(
+			new Error('5035: Model @cf/x is not available on the Workers Free plan. Upgrade to access this model: https://dash.cloudflare.com')
+		);
+		expect(e.message).toBe("Le modèle d'IA n'est pas inclus dans l'offre gratuite");
+		expect(e.message).not.toMatch(/http|5035/);
+	});
+	it('traduit la saturation et le quota', () => {
+		expect(friendlyAiError(new Error('3040: Out of capacity')).message).toMatch(/sollicitée/);
+		expect(friendlyAiError(new Error('4006: you have used up your daily free allocation of 10,000 neurons')).message).toMatch(/quota/);
+	});
+	it('ne divulgue jamais une erreur brute inconnue', () => {
+		expect(friendlyAiError(new Error('InferenceUpstreamError: boom')).message).toBe("L'IA n'a pas pu traiter la demande");
+	});
+	it('garde les messages déjà rédigés', () => {
+		expect(friendlyAiError(new AiError('Aucune recette')).message).toBe('Aucune recette');
+	});
+});
+
+describe('extractJson', () => {
+	it('lit un JSON entouré de texte et de balises de réflexion', () => {
+		expect(extractJson<{ a: number }>('<think>hmm {x}</think>Voici :\n```json\n{"a": 1}\n```')).toEqual({ a: 1 });
+	});
+	it('lève une erreur lisible sur un JSON cassé', () => {
+		expect(() => extractJson('{"a": ')).toThrow(AiError);
+	});
+});
