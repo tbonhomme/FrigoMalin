@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import type { Actions, PageServerLoad } from './$types';
 import { SLOTS, stockItems, type Slot } from '$lib/server/db/schema';
 import { requireHousehold } from '$lib/server/guards';
-import { generateRecipesFromStock } from '$lib/server/ai';
+import { friendlyAiError, generateRecipesFromStock } from '$lib/server/ai';
 import { createRecipe, parseRecipePayload } from '$lib/server/recipes';
 import { planMeal } from '$lib/server/meals';
 import { isoDateOrNull, str } from '$lib/server/forms';
@@ -46,7 +46,7 @@ export const actions: Actions = {
 			return { wishes, ideas };
 		} catch (e) {
 			console.error('génération recettes', e);
-			return fail(502, { wishes, message: e instanceof Error ? e.message : 'Génération impossible' });
+			return fail(502, { wishes, message: `${friendlyAiError(e).message}.` });
 		}
 	},
 	enregistrer: async ({ request, locals, url }) => {
