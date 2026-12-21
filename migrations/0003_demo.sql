@@ -1,0 +1,1 @@
+ALTER TABLE `households` ADD `demo_expires_at` integer;

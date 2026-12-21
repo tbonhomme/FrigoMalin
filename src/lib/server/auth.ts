@@ -104,13 +104,23 @@ export async function loadSession(db: Database, token: string) {
 				name: households.name,
 				role: memberships.role,
 				themePrimary: households.themePrimary,
-				themeAccent: households.themeAccent
+				themeAccent: households.themeAccent,
+				demoExpiresAt: households.demoExpiresAt
 			})
 			.from(memberships)
 			.innerJoin(households, eq(households.id, memberships.householdId))
 			.where(and(eq(memberships.userId, row.user.id), eq(memberships.householdId, row.session.activeHouseholdId)))
 			.get();
-		household = m ?? null;
+		household = m
+			? {
+					id: m.id,
+					name: m.name,
+					role: m.role,
+					themePrimary: m.themePrimary,
+					themeAccent: m.themeAccent,
+					demoExpiresAt: m.demoExpiresAt?.toISOString() ?? null
+				}
+			: null;
 	}
 	return { sessionId, user: row.user, household };
 }

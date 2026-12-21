@@ -23,11 +23,15 @@
 		}}
 	>
 		{#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
-		<label>E-mail <input name="email" type="email" autocomplete="email" required value={form?.email ?? ''} /></label>
+		<label>
+			E-mail ou identifiant
+			<input name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value={form?.email ?? ''} />
+		</label>
 		<label>Mot de passe <input name="password" type="password" autocomplete="current-password" required /></label>
 		<button class="btn btn-primary" disabled={busy}>Se connecter</button>
 	</form>
 	<p class="muted small">
-		Pas encore de compte ? <a href="/inscription{suite ? `?suite=${encodeURIComponent(suite)}` : ''}">Créer un compte</a>
+		Pas encore de compte ? <a href="/inscription{suite ? `?suite=${encodeURIComponent(suite)}` : ''}">Demander un accès</a>
+		· <a href="/demo">Essayer la démo</a>
 	</p>
 </AuthCard>

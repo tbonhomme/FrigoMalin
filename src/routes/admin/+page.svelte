@@ -52,13 +52,17 @@
 
 	<section class="card stack">
 		<h2>Invitations</h2>
-		<form method="POST" action="?/inviter" class="row" use:enhance>
-			<select name="role" aria-label="Rôle de la personne invitée" style="max-width: 220px">
-				<option value="member">Membre</option>
-				<option value="admin">Administrateur</option>
-			</select>
-			<button class="btn btn-primary">Créer un lien d'invitation</button>
-		</form>
+		{#if data.household?.demoExpiresAt}
+			<p class="muted small">Les invitations sont désactivées dans la démo. Demandez un accès pour inviter votre famille.</p>
+		{:else}
+			<form method="POST" action="?/inviter" class="row" use:enhance>
+				<select name="role" aria-label="Rôle de la personne invitée" style="max-width: 220px">
+					<option value="member">Membre</option>
+					<option value="admin">Administrateur</option>
+				</select>
+				<button class="btn btn-primary">Créer un lien d'invitation</button>
+			</form>
+		{/if}
 		{#each data.invitations as inv (inv.id)}
 			<div class="spread invite">
 				<div class="link-box">
@@ -97,7 +101,7 @@
 		</form>
 	</section>
 
-	<AiUsage usage={data.aiUsage} />
+	{#if data.aiUsage}<AiUsage usage={data.aiUsage} />{/if}
 
 	<section class="card stack">
 		<h2>Supervision technique</h2>

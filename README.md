@@ -52,6 +52,10 @@ Les prévisualisations de PR (`npx wrangler preview`) utilisent le bloc `preview
 
 Le schéma de base est appliqué **automatiquement au démarrage** du Worker (migrations SQL de `migrations/`, suivies dans la table `_app_migrations`) : aucune commande de migration à lancer pendant le déploiement.
 
+### Inscription sur demande
+
+L'inscription libre est fermée : les nouveaux venus écrivent à contact@thomasbonhomme.tech et reçoivent un **code d'accès**. Ce code est le secret `SIGNUP_CODE` du Worker (tableau de bord Cloudflare > Workers & Pages > frigomalin > Settings > Variables and Secrets > Add, type **Secret**). Sans ce secret, personne ne peut s'inscrire. Les personnes invitées dans un foyer par lien d'invitation n'ont pas besoin de code. La démo (`/demo`) reste ouverte à tous.
+
 Après modification de `src/lib/server/db/schema.ts`, générez la migration avec `npm run db:generate` et committez le fichier SQL produit.
 
 ## Choix techniques
