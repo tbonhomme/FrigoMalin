@@ -9,8 +9,7 @@
 		servings: 4,
 		ingredients: [{ name: '', quantity: null, unit: 'piece' }],
 		steps: [],
-		source: 'manuel',
-		photoKey: null
+		source: 'manuel'
 	});
 
 	let scanning = $state(false);
@@ -42,11 +41,9 @@
 			const body = new FormData();
 			body.append('photo', await downscale(file), 'magazine.jpg');
 			const res = await fetch('/api/recettes/extraire', { method: 'POST', body });
-			const data = (await res.json().catch(() => ({}))) as { recipe?: RecipeInput; photoKey?: string; message?: string };
-			if (data.photoKey) recipe.photoKey = data.photoKey;
-			recipe.source = 'magazine';
+			const data = (await res.json().catch(() => ({}))) as { recipe?: RecipeInput; message?: string };
 			if (!res.ok || !data.recipe) throw new Error(data.message ?? 'Extraction impossible');
-			recipe = { ...data.recipe, source: 'magazine', photoKey: data.photoKey ?? null };
+			recipe = { ...data.recipe, source: 'magazine' };
 			scanOk = true;
 		} catch (err) {
 			scanError = err instanceof Error ? err.message : 'Extraction impossible';
@@ -69,7 +66,7 @@
 			{#if preview}<img class="thumb" src={preview} alt="Page de magazine" />{/if}
 			<div>
 				<h2>Numériser une page de magazine</h2>
-				<p class="muted small">Prenez la recette en photo : titre, ingrédients et étapes seront remplis automatiquement. Relisez avant d'enregistrer.</p>
+				<p class="muted small">Prenez la recette en photo : titre, ingrédients et étapes seront remplis automatiquement. La photo sert uniquement à la lecture et n'est pas conservée. Relisez avant d'enregistrer.</p>
 			</div>
 		</div>
 		<label class="btn btn-accent" aria-disabled={scanning}>

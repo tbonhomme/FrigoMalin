@@ -18,7 +18,6 @@ declare global {
 		interface Platform {
 			env: {
 				DB: D1Database;
-				BUCKET: R2Bucket;
 				AI: Ai;
 				AI_MODEL_VISION?: string;
 				AI_MODEL_TEXT?: string;

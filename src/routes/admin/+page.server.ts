@@ -72,7 +72,6 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 		},
 		bindings: {
 			d1: Boolean(platform?.env.DB),
-			r2: Boolean(platform?.env.BUCKET),
 			ai: Boolean(platform?.env.AI)
 		}
 	};

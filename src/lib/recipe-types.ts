@@ -9,7 +9,6 @@ export interface RecipeInput {
 	servings: number;
 	ingredients: IngredientInput[];
 	steps: string[];
-	photoKey?: string | null;
 	source?: 'manuel' | 'magazine' | 'ia';
 }
 

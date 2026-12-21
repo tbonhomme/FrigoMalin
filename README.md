@@ -2,7 +2,7 @@
 
 Application de foyer pour planifier les repas de la semaine, suivre le stock (frigo, congélateur, stock sec) et faire des courses anti-gaspi.
 
-Stack : **SvelteKit 2** (Svelte 5) sur **Cloudflare Workers**, base **D1** avec **Drizzle ORM**, photos sur **R2**, IA via **Workers AI**, scan de codes-barres dans le navigateur avec **zxing-wasm** et données produits **Open Food Facts v3**.
+Stack : **SvelteKit 2** (Svelte 5) sur **Cloudflare Workers**, base **D1** avec **Drizzle ORM**, IA via **Workers AI**, scan de codes-barres dans le navigateur avec **zxing-wasm** et données produits **Open Food Facts v3**.
 
 ## Fonctionnalités
 
@@ -10,10 +10,10 @@ Stack : **SvelteKit 2** (Svelte 5) sur **Cloudflare Workers**, base **D1** avec 
 | :--- | :--- |
 | Comptes et foyer | Inscription, connexion, sessions sécurisées, création d'un foyer, liens d'invitation (7 jours), plusieurs foyers par compte |
 | Administration (`admin`) | Membres (rôle, retrait, au moins un admin garanti), invitations (création, révocation), nom et couleurs du foyer, supervision (compteurs, bindings, modèles IA) |
-| Stock multi-zones | Frigo / congélateur / stock sec, quantité + unité, date limite facultative avec pastilles de fraîcheur, photo facultative (R2), fusion automatique des doublons |
-| Scan codes-barres | Caméra du mobile (zxing-wasm, servi par l'appli), photo du code ou saisie du numéro, fiche pré-remplie par Open Food Facts, repli manuel |
+| Stock multi-zones | Frigo / congélateur / stock sec, quantité + unité, date limite facultative avec pastilles de fraîcheur, image Open Food Facts en lien, fusion automatique des doublons |
+| Scan codes-barres | Caméra du mobile (zxing-wasm, servi par l'appli), photo du code ou saisie du numéro, fiche pré-remplie par Open Food Facts (l'image reste hébergée chez Open Food Facts), repli manuel |
 | Carnet de recettes | Saisie, modification, recherche par titre ou ingrédient, portions ajustables, disponibilité de chaque ingrédient dans le stock |
-| Numérisation magazine | Photo d'une page → R2 → Workers AI (vision) → titre, ingrédients, quantités et étapes à relire avant enregistrement |
+| Numérisation magazine | Photo d'une page → Workers AI (vision), sans conservation de la photo, → titre, ingrédients, quantités et étapes à relire avant enregistrement |
 | Idées depuis le stock | Workers AI propose 3 recettes en priorisant les produits à consommer vite ; enregistrement ou planification directe |
 | Agenda | Semaine par semaine, créneaux midi et soir, recette ou simple note ; « Cuisiné » déduit les ingrédients du stock |
 | Courses | Calcul différentiel agenda − stock, ajout manuel, cases à cocher partagées (rafraîchies toutes les 15 s), « Ranger » remet les achats dans le stock |
@@ -27,7 +27,7 @@ La charte graphique est appliquée avec la variante **vert olive** :
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173 (D1 et R2 simulés localement)
+npm run dev        # http://localhost:5173 (D1 simulée localement)
 npm test           # tests unitaires (unités, normalisation, calcul des courses)
 npm run check      # vérification TypeScript / Svelte
 ```
@@ -41,12 +41,13 @@ Le dépôt est prêt pour l'intégration Git de Cloudflare Workers :
 - **Build command** : `npm run build`
 - **Deploy command** : `npx wrangler deploy`
 
-`wrangler.jsonc` déclare trois bindings : `DB` (D1), `BUCKET` (R2) et `AI` (Workers AI). Les identifiants D1/R2 sont volontairement absents : Wrangler (≥ 4.45) crée la base `frigomalin` et le bucket `frigomalin-photos` au premier déploiement. Si votre pipeline refuse ce provisionnement automatique, créez-les une fois :
+`wrangler.jsonc` déclare deux bindings : `DB` (D1) et `AI` (Workers AI). Aucune photo n'est stockée, donc pas de R2. L'identifiant D1 est volontairement absent : Wrangler (≥ 4.45) a créé la base `frigomalin` au premier déploiement et la garde associée au Worker. Si besoin, on peut la créer à la main :
 
 ```bash
 npx wrangler d1 create frigomalin        # puis collez le database_id dans wrangler.jsonc
-npx wrangler r2 bucket create frigomalin-photos
 ```
+
+Les prévisualisations de PR (`npx wrangler preview`) utilisent le bloc `previews` de `wrangler.jsonc` : Workers AI et variables, sans base D1 pour ne pas toucher aux données de production (ajouter une base de test avec son `database_id` pour des prévisualisations utilisables).
 
 Le schéma de base est appliqué **automatiquement au démarrage** du Worker (migrations SQL de `migrations/`, suivies dans la table `_app_migrations`) : aucune commande de migration à lancer pendant le déploiement.
 
@@ -72,12 +73,12 @@ src/
       db/schema.ts           schéma Drizzle complet (auth/foyers + métier)
       db/migrate.ts          migrations au démarrage
       auth.ts, guards.ts     sessions et contrôle d'accès
-      off.ts, ai.ts          Open Food Facts, Workers AI
+      off.ts, ai.ts          Open Food Facts, Workers AI (aucune photo conservée)
       stock.ts, shopping.ts, recipes.ts, meals.ts, week.ts
   routes/
     connexion, inscription, foyer, invitation/[token]
     stock, stock/scanner, recettes (+ nouvelle, idees, [id], [id]/modifier)
     agenda, courses, admin
-    api/produit/[code], api/recettes/extraire, photos/[...key]
+    api/produit/[code], api/recettes/extraire
 migrations/                  SQL générés par drizzle-kit
 ```

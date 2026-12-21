@@ -4,7 +4,6 @@ import type { Actions, PageServerLoad } from './$types';
 import { stockItems } from '$lib/server/db/schema';
 import { requireHousehold } from '$lib/server/guards';
 import { addToStock } from '$lib/server/stock';
-import { deletePhoto, photoUrl, savePhoto } from '$lib/server/photos';
 import { isoDateOrNull, quantityOf, str, zoneOf } from '$lib/server/forms';
 import { freshness } from '$lib/dates';
 import { round } from '$lib/units';
@@ -25,13 +24,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			zone: r.zone,
 			expiresOn: r.expiresOn,
 			freshness: freshness(r.expiresOn, r.zone),
-			photo: photoUrl(r.photoKey) ?? r.photoUrl
+			photo: r.photoUrl
 		}))
 	};
 };
 
 export const actions: Actions = {
-	ajouter: async ({ request, locals, url, platform }) => {
+	ajouter: async ({ request, locals, url }) => {
 		const { household, db } = requireHousehold(locals, url);
 		const form = await request.formData();
 		const name = str(form, 'name', 120);
@@ -39,8 +38,6 @@ export const actions: Actions = {
 		if (!name) return fail(400, { message: "Le nom de l'article est obligatoire" });
 		if (!q || q.quantity <= 0) return fail(400, { message: 'Indiquez une quantité supérieure à zéro' });
 
-		const photo = form.get('photo');
-		const photoKey = await savePhoto(platform!.env.BUCKET, household.id, 'stock', photo instanceof File ? photo : null);
 		const remoteUrl = str(form, 'photoUrl', 500);
 
 		const res = await addToStock(db, household.id, {
@@ -49,7 +46,6 @@ export const actions: Actions = {
 			unit: q.unit,
 			zone: zoneOf(form.get('zone')),
 			barcode: str(form, 'barcode', 14) || null,
-			photoKey,
 			photoUrl: remoteUrl.startsWith('https://') ? remoteUrl : null,
 			expiresOn: isoDateOrNull(form.get('expiresOn'))
 		});
@@ -91,7 +87,7 @@ export const actions: Actions = {
 		return {};
 	},
 
-	supprimer: async ({ request, locals, url, platform }) => {
+	supprimer: async ({ request, locals, url }) => {
 		const { household, db } = requireHousehold(locals, url);
 		const id = str(await request.formData(), 'id');
 		const item = await db
@@ -101,7 +97,6 @@ export const actions: Actions = {
 			.get();
 		if (!item) return fail(404, { message: 'Article introuvable' });
 		await db.delete(stockItems).where(eq(stockItems.id, id));
-		await deletePhoto(platform!.env.BUCKET, item.photoKey);
 		return { ok: `« ${item.name} » retiré du stock` };
 	}
 };
