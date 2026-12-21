@@ -3,6 +3,7 @@ import type { Database } from './db';
 import { recipeIngredients, recipes } from './db/schema';
 import type { RecipeInput } from '$lib/recipe-types';
 import { nameKey, toBase } from '$lib/units';
+import { normalizeTags } from '$lib/recipe-tags';
 
 /** Valide et nettoie une recette reçue d'un formulaire (champ JSON « payload ») */
 export function parseRecipePayload(raw: unknown): RecipeInput | string {
@@ -32,7 +33,8 @@ export function parseRecipePayload(raw: unknown): RecipeInput | string {
 		servings: Math.min(Math.max(Math.round(Number(data.servings) || 4), 1), 30),
 		ingredients,
 		steps,
-		source
+		source,
+		tags: normalizeTags(data.tags)
 	};
 }
 
@@ -62,6 +64,7 @@ export async function createRecipe(db: Database, householdId: string, userId: st
 			servings: input.servings,
 			steps: input.steps.join('\n'),
 			source: input.source ?? 'manuel',
+			tags: JSON.stringify(normalizeTags(input.tags)),
 			createdBy: userId
 		}),
 		...(rows.length ? [db.insert(recipeIngredients).values(rows)] : [])
@@ -74,7 +77,12 @@ export async function updateRecipe(db: Database, householdId: string, id: string
 	await db.batch([
 		db
 			.update(recipes)
-			.set({ title: input.title, servings: input.servings, steps: input.steps.join('\n') })
+			.set({
+				title: input.title,
+				servings: input.servings,
+				steps: input.steps.join('\n'),
+				tags: JSON.stringify(normalizeTags(input.tags))
+			})
 			.where(and(eq(recipes.id, id), eq(recipes.householdId, householdId))),
 		db.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, id)),
 		...(rows.length ? [db.insert(recipeIngredients).values(rows)] : [])

@@ -6,6 +6,7 @@
 	import Check from '@lucide/svelte/icons/check';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import ShareRecipe from '$lib/components/ShareRecipe.svelte';
+	import TagList from '$lib/components/TagList.svelte';
 
 	let { data, form } = $props();
 	const r = $derived(data.recipe);
@@ -37,6 +38,8 @@
 			<a class="btn btn-sm" href="/recettes/{r.id}/modifier">Modifier</a>
 		</div>
 	</div>
+
+	<TagList tags={r.tags} />
 
 	{#if form?.ok}<p class="alert alert-ok" role="status">{form.ok}</p>{/if}
 	{#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}

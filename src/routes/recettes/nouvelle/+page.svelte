@@ -10,7 +10,8 @@
 		servings: 4,
 		ingredients: [{ name: '', quantity: null, unit: 'piece' }],
 		steps: [],
-		source: 'manuel'
+		source: 'manuel',
+		tags: []
 	});
 
 	let scanning = $state(false);
@@ -99,7 +100,7 @@
 			progress = 100;
 			progressLabel = 'Recette lue !';
 			await new Promise((r) => setTimeout(r, 400));
-			recipe = { ...data.recipe, source: 'magazine' };
+			recipe = { ...data.recipe, tags: data.recipe.tags ?? [], source: 'magazine' };
 			scanOk = true;
 		} catch (err) {
 			scanError = err instanceof Error ? err.message : 'Extraction impossible';

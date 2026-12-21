@@ -25,6 +25,22 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-21-categories',
+		version: '1.4',
+		date: '2026-12-21',
+		title: 'Classez vos recettes',
+		summary: 'Ajoutez des catégories à vos recettes et retrouvez-les en un clic.',
+		changes: [
+			{
+				kind: 'nouveau',
+				text: 'Catégories sur chaque recette : salé ou sucré, apéro, entrée, plat, dessert, goûter… et aussi végétarien, rapide, petit budget, fêtes, saisons.',
+				href: '/recettes'
+			},
+			{ kind: 'nouveau', text: 'Filtres par catégorie dans le carnet de recettes, combinables (par exemple « Salé » + « Apéro »).' },
+			{ kind: 'amelioration', text: 'L’IA propose déjà les catégories quand elle lit une recette ou invente une idée : il suffit de vérifier.' }
+		]
+	},
+	{
 		id: '2026-12-21-partage',
 		version: '1.3',
 		date: '2026-12-21',

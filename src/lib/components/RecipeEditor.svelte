@@ -3,6 +3,7 @@
 	import { RECIPE_UNITS, type RecipeInput } from '$lib/recipe-types';
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
+	import TagPicker from './TagPicker.svelte';
 
 	interface Props {
 		recipe: RecipeInput;
@@ -58,6 +59,8 @@
 		<label class="title">Titre <input bind:value={recipe.title} required maxlength="200" placeholder="Gratin de courgettes" /></label>
 		<label>Personnes <input type="number" min="1" max="30" bind:value={recipe.servings} /></label>
 	</div>
+
+	<TagPicker bind:tags={recipe.tags} />
 
 	<fieldset class="stack">
 		<legend><h2>Ingrédients</h2></legend>

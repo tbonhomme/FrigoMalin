@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TagList from '$lib/components/TagList.svelte';
 	import { enhance } from '$app/forms';
 	import { formatQuantity, toBase } from '$lib/units';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
@@ -57,6 +58,9 @@
 					<div class="spread">
 						<h2>{idea.title}</h2>
 						<span class="badge badge-neutral">{idea.servings} pers.</span>
+					</div>
+					<div>
+						<TagList tags={idea.tags ?? []} />
 					</div>
 					<ul class="small">
 						{#each idea.ingredients as ing, i (i)}<li><strong class="num">{qty(ing.quantity, ing.unit)}</strong> {ing.name}</li>{/each}

@@ -10,6 +10,8 @@ export interface RecipeInput {
 	ingredients: IngredientInput[];
 	steps: string[];
 	source?: 'manuel' | 'magazine' | 'ia';
+	/** Catégories : clés de $lib/recipe-tags */
+	tags?: string[];
 }
 
 export const RECIPE_UNITS = [
