@@ -40,7 +40,7 @@ export const CHANGELOG: ChangelogEntry[] = [
 			{ kind: 'nouveau', text: 'Les prix aussi affichés quand vous scannez un produit pour le ranger dans le stock.' },
 			{
 				kind: 'nouveau',
-				text: '« Pas de prix disponible » quand aucune enseigne n\'a de relevé, et « prix ancien » au-delà de 3 mois.'
+				text: '« Pas de prix disponible » quand aucune enseigne n\'a de relevé, et « prix ancien » au-delà de 6 mois.'
 			}
 		]
 	},

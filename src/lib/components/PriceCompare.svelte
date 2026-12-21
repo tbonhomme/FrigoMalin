@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { PriceComparison } from '$lib/price-compare';
-	import { STALE_DAYS } from '$lib/price-compare';
 
 	let { barcode }: { barcode: string } = $props();
 
@@ -81,7 +80,7 @@
 		</ul>
 		<p class="muted small note">
 			Prix relevés par les consommateurs sur Open Prices (Open Food Facts) : ils peuvent varier d'un magasin à l'autre.
-			{#if data.prices.some((p) => p.stale)}« Prix ancien » : relevé il y a plus de {STALE_DAYS} jours.{/if}
+			{#if data.prices.some((p) => p.stale)}« Prix ancien » : relevé il y a plus de 6 mois.{/if}
 		</p>
 	{/if}
 </section>

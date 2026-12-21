@@ -23,7 +23,7 @@ export const CHAINS: Chain[] = [
 ];
 
 /** Au-delà, le prix est signalé comme ancien. */
-export const STALE_DAYS = 90;
+export const STALE_DAYS = 180;
 
 /** Champs utiles d'un relevé Open Prices (GET /api/v1/prices). */
 export interface OpenPrice {

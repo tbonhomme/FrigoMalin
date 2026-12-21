@@ -17,10 +17,11 @@ export async function fetchOpenPrices(barcode: string, userAgent: string): Promi
 	try {
 		res = await fetch(`${API}?${params}`, {
 			headers: { 'User-Agent': userAgent, Accept: 'application/json' },
-			signal: AbortSignal.timeout(8000),
+			signal: AbortSignal.timeout(15000),
 			cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true }
 		} as RequestInit);
-	} catch {
+	} catch (e) {
+		console.error('Open Prices', e);
 		throw new Error('Le service de prix Open Prices ne répond pas pour le moment, réessayez plus tard.');
 	}
 	if (res.status === 429) throw new Error('Le service de prix est saturé, réessayez dans une minute.');
