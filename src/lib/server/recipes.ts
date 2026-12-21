@@ -4,6 +4,7 @@ import { recipeIngredients, recipes } from './db/schema';
 import type { RecipeInput } from '$lib/recipe-types';
 import { nameKey, toBase } from '$lib/units';
 import { normalizeTags } from '$lib/recipe-tags';
+import { deletePhoto, ownedPhotoKey } from './photos';
 
 /** Valide et nettoie une recette reçue d'un formulaire (champ JSON « payload ») */
 export function parseRecipePayload(raw: unknown): RecipeInput | string {
@@ -34,7 +35,8 @@ export function parseRecipePayload(raw: unknown): RecipeInput | string {
 		ingredients,
 		steps,
 		source,
-		tags: normalizeTags(data.tags)
+		tags: normalizeTags(data.tags),
+		photoKey: typeof data.photoKey === 'string' ? data.photoKey : null
 	};
 }
 
@@ -65,6 +67,7 @@ export async function createRecipe(db: Database, householdId: string, userId: st
 			steps: input.steps.join('\n'),
 			source: input.source ?? 'manuel',
 			tags: JSON.stringify(normalizeTags(input.tags)),
+			photoKey: ownedPhotoKey(householdId, 'recettes', input.photoKey),
 			createdBy: userId
 		}),
 		...(rows.length ? [db.insert(recipeIngredients).values(rows)] : [])
@@ -72,8 +75,20 @@ export async function createRecipe(db: Database, householdId: string, userId: st
 	return id;
 }
 
-export async function updateRecipe(db: Database, householdId: string, id: string, input: RecipeInput) {
+export async function updateRecipe(
+	db: Database,
+	householdId: string,
+	id: string,
+	input: RecipeInput,
+	bucket?: R2Bucket
+) {
 	const rows = ingredientRows(id, input);
+	const before = await db
+		.select({ photoKey: recipes.photoKey })
+		.from(recipes)
+		.where(and(eq(recipes.id, id), eq(recipes.householdId, householdId)))
+		.get();
+	const photoKey = ownedPhotoKey(householdId, 'recettes', input.photoKey);
 	await db.batch([
 		db
 			.update(recipes)
@@ -81,12 +96,14 @@ export async function updateRecipe(db: Database, householdId: string, id: string
 				title: input.title,
 				servings: input.servings,
 				steps: input.steps.join('\n'),
-				tags: JSON.stringify(normalizeTags(input.tags))
+				tags: JSON.stringify(normalizeTags(input.tags)),
+				photoKey
 			})
 			.where(and(eq(recipes.id, id), eq(recipes.householdId, householdId))),
 		db.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, id)),
 		...(rows.length ? [db.insert(recipeIngredients).values(rows)] : [])
 	]);
+	if (before?.photoKey && before.photoKey !== photoKey) await deletePhoto(bucket, before.photoKey);
 }
 
 export async function getRecipe(db: Database, householdId: string, id: string) {

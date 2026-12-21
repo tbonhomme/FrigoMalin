@@ -11,9 +11,10 @@ Stack : **SvelteKit 2** (Svelte 5) sur **Cloudflare Workers**, base **D1** avec 
 | Comptes et foyer | Inscription, connexion, sessions sécurisées, création d'un foyer, liens d'invitation (7 jours), plusieurs foyers par compte |
 | Administration (`admin`) | Membres (rôle, retrait, au moins un admin garanti), invitations (création, révocation), nom et couleurs du foyer, supervision (compteurs, bindings, modèles IA) |
 | Stock multi-zones | Frigo / congélateur / stock sec, quantité + unité, date limite facultative avec pastilles de fraîcheur, image Open Food Facts en lien, fusion automatique des doublons |
-| Scan codes-barres | Caméra du mobile (zxing-wasm, servi par l'appli), photo du code ou saisie du numéro, fiche pré-remplie par Open Food Facts (l'image reste hébergée chez Open Food Facts), repli manuel |
+| Scan codes-barres | Caméra du mobile (zxing-wasm, servi par l'appli), photo du code ou saisie du numéro, fiche pré-remplie par Open Food Facts (l'image reste hébergée chez Open Food Facts), photo du produit facultative, repli manuel |
 | Carnet de recettes | Saisie, modification, recherche par titre ou ingrédient, portions ajustables, disponibilité de chaque ingrédient dans le stock |
-| Numérisation magazine | Photo d'une page → Workers AI (vision), sans conservation de la photo, → titre, ingrédients, quantités et étapes à relire avant enregistrement |
+| Photos | Compressées sur le téléphone (1200 px, WebP), rangées dans R2 par foyer (`<foyer>/recettes|stock/<uuid>`), servies uniquement aux membres du foyer via `/photos/...`. Photo du magazine gardée comme photo de recette ; génération possible par l'IA (`@cf/black-forest-labs/flux-1-schnell`) |
+| Numérisation magazine | Photo d'une page → Workers AI (vision) → titre, ingrédients, quantités et étapes à relire avant enregistrement |
 | Idées depuis le stock | Workers AI propose 3 recettes en priorisant les produits à consommer vite ; enregistrement ou planification directe |
 | Agenda | Semaine par semaine, créneaux midi et soir, recette ou simple note ; « Cuisiné » déduit les ingrédients du stock |
 | Courses | Calcul différentiel agenda − stock, ajout manuel, cases à cocher partagées (rafraîchies toutes les 15 s), « Ranger » remet les achats dans le stock |
@@ -41,7 +42,7 @@ Le dépôt est prêt pour l'intégration Git de Cloudflare Workers :
 - **Build command** : `npm run build`
 - **Deploy command** : `npx wrangler deploy`
 
-`wrangler.jsonc` déclare deux bindings : `DB` (D1) et `AI` (Workers AI). Aucune photo n'est stockée, donc pas de R2. L'identifiant D1 est volontairement absent : Wrangler (≥ 4.45) a créé la base `frigomalin` au premier déploiement et la garde associée au Worker. Si besoin, on peut la créer à la main :
+`wrangler.jsonc` déclare trois bindings : `DB` (D1), `AI` (Workers AI) et `BUCKET` (R2, bucket `frigomalin-photos`). **Le bucket R2 doit être créé avant le déploiement** (tableau de bord Cloudflare > R2 > Create bucket), Wrangler ne le crée pas tout seul. L'identifiant D1 est volontairement absent : Wrangler (≥ 4.45) a créé la base `frigomalin` au premier déploiement et la garde associée au Worker. Si besoin, on peut la créer à la main :
 
 ```bash
 npx wrangler d1 create frigomalin        # puis collez le database_id dans wrangler.jsonc
@@ -73,7 +74,8 @@ src/
       db/schema.ts           schéma Drizzle complet (auth/foyers + métier)
       db/migrate.ts          migrations au démarrage
       auth.ts, guards.ts     sessions et contrôle d'accès
-      off.ts, ai.ts          Open Food Facts, Workers AI (aucune photo conservée)
+      off.ts, ai.ts          Open Food Facts, Workers AI (texte, vision, image)
+      photos.ts              Photos R2 (dépôt, contrôle d'accès par foyer, suppression)
       stock.ts, shopping.ts, recipes.ts, meals.ts, week.ts
   routes/
     connexion, inscription, foyer, invitation/[token]

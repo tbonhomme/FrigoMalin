@@ -41,6 +41,8 @@
 
 	<TagList tags={r.tags} />
 
+	{#if r.photo}<img class="hero" src={r.photo} alt="Photo de {r.title}" />{/if}
+
 	{#if form?.ok}<p class="alert alert-ok" role="status">{form.ok}</p>{/if}
 	{#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
 
@@ -114,6 +116,12 @@
 	.page {
 		max-width: 960px;
 		margin: 0 auto;
+	}
+	.hero {
+		width: 100%;
+		max-height: 360px;
+		object-fit: cover;
+		border-radius: var(--radius-card);
 	}
 	.layout {
 		display: grid;

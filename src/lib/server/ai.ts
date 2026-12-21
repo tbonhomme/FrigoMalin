@@ -172,3 +172,33 @@ export async function generateRecipesFromStock(
 	const parsed = extractJson<{ recipes?: Partial<AiRecipe>[] }>(text);
 	return (parsed.recipes ?? []).map(sanitizeRecipe).filter((r): r is AiRecipe => r !== null);
 }
+
+const DEFAULT_IMAGE_MODELS = ['@cf/black-forest-labs/flux-1-schnell'];
+
+/** Photo appétissante générée à partir du titre et des ingrédients (JPEG). */
+export async function generateRecipeImage(env: Env, title: string, ingredients: string[]): Promise<Uint8Array> {
+	if (!env.AI) throw new AiError("L'IA n'est pas configurée sur ce serveur");
+	const prompt =
+		`Professional food photography of the French home-cooked dish "${title.slice(0, 120)}"` +
+		(ingredients.length ? `, made with ${ingredients.slice(0, 8).join(', ')}` : '') +
+		'. Served on a plate on a rustic wooden kitchen table, natural daylight, appetizing, shallow depth of field, realistic, no text, no people.';
+	let last: unknown;
+	for (const model of modelList(env.AI_MODEL_IMAGE, DEFAULT_IMAGE_MODELS)) {
+		try {
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			const res: any = await (env.AI as any).run(model, { prompt, steps: 6 });
+			const b64: unknown = res?.image ?? res?.result?.image;
+			if (typeof b64 !== 'string' || !b64) throw new AiError("L'IA n'a pas renvoyé d'image, réessayez");
+			const bin = atob(b64);
+			const bytes = new Uint8Array(bin.length);
+			for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+			return bytes;
+		} catch (e) {
+			last = e;
+			const raw = e instanceof Error ? e.message : String(e);
+			console.error(`Workers AI ${model}:`, raw);
+			if (!isModelUnavailable(raw)) break;
+		}
+	}
+	throw friendlyAiError(last);
+}

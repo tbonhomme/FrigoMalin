@@ -4,6 +4,7 @@
 	import Camera from '@lucide/svelte/icons/camera';
 	import ScanProgress from '$lib/components/ScanProgress.svelte';
 	import { onDestroy } from 'svelte';
+	import { compressImage, uploadPhoto } from '$lib/image';
 
 	let recipe = $state<RecipeInput>({
 		title: '',
@@ -11,8 +12,23 @@
 		ingredients: [{ name: '', quantity: null, unit: 'piece' }],
 		steps: [],
 		source: 'manuel',
-		tags: []
+		tags: [],
+		photoKey: null
 	});
+	let photoPending = $state(false);
+
+	/** La photo du magazine devient la photo de la recette (compressée), si le stockage est actif. */
+	async function keepMagazinePhoto(file: File) {
+		photoPending = true;
+		try {
+			const key = await uploadPhoto(await compressImage(file), 'recettes');
+			if (!recipe.photoKey) recipe.photoKey = key;
+		} catch {
+			/* stockage indisponible : la recette reste sans photo */
+		} finally {
+			photoPending = false;
+		}
+	}
 
 	let scanning = $state(false);
 	let scanError = $state<string | null>(null);
@@ -100,8 +116,9 @@
 			progress = 100;
 			progressLabel = 'Recette lue !';
 			await new Promise((r) => setTimeout(r, 400));
-			recipe = { ...data.recipe, tags: data.recipe.tags ?? [], source: 'magazine' };
+			recipe = { ...data.recipe, tags: data.recipe.tags ?? [], photoKey: null, source: 'magazine' };
 			scanOk = true;
+			keepMagazinePhoto(file);
 		} catch (err) {
 			scanError = err instanceof Error ? err.message : 'Extraction impossible';
 		} finally {
@@ -125,7 +142,7 @@
 			{#if preview && !scanning}<img class="thumb" src={preview} alt="Page de magazine" />{/if}
 			<div>
 				<h2>Numériser une page de magazine</h2>
-				<p class="muted small">Prenez la recette en photo : titre, ingrédients et étapes seront remplis automatiquement. La photo sert uniquement à la lecture et n'est pas conservée. Relisez avant d'enregistrer.</p>
+				<p class="muted small">Prenez la recette en photo : titre, ingrédients et étapes seront remplis automatiquement. La photo est gardée, compressée, comme photo de la recette : vous pourrez la changer ou en générer une avec l'IA. Relisez avant d'enregistrer.</p>
 			</div>
 		</div>
 		{#if scanning}
@@ -141,7 +158,7 @@
 	</section>
 
 	<section class="card">
-		<RecipeEditor bind:recipe action="" />
+		<RecipeEditor bind:recipe action="" {photoPending} />
 	</section>
 </div>
 

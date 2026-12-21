@@ -150,7 +150,7 @@ export const recipes = sqliteTable(
 		source: text('source', { enum: ['manuel', 'magazine', 'ia'] }).notNull().default('manuel'),
 		/** Catégories (clés de $lib/recipe-tags), tableau JSON */
 		tags: text('tags').notNull().default('[]'),
-		/** Inutilisé (photos non conservées) */
+		/** Photo de la recette dans R2 (`<foyer>/recettes/<uuid>.webp`) */
 		photoKey: text('photo_key'),
 		createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
 		createdAt: createdAt()

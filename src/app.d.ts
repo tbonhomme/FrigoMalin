@@ -19,8 +19,11 @@ declare global {
 			env: {
 				DB: D1Database;
 				AI: Ai;
+				/** Photos (recettes et produits), compressées par le téléphone */
+				BUCKET?: R2Bucket;
 				AI_MODEL_VISION?: string;
 				AI_MODEL_TEXT?: string;
+				AI_MODEL_IMAGE?: string;
 				OFF_USER_AGENT?: string;
 			};
 			ctx: ExecutionContext;

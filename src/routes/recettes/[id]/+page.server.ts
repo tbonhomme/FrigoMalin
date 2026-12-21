@@ -10,6 +10,8 @@ import { isoDateOrNull } from '$lib/server/forms';
 import { computeMissing } from '$lib/units';
 import { toISODate } from '$lib/dates';
 import { parseTagsColumn } from '$lib/recipe-tags';
+import { deletePhoto } from '$lib/server/photos';
+import { photoSrc } from '$lib/image';
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const { household, db } = requireHousehold(locals, url);
@@ -36,6 +38,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			servings: recipe.servings,
 			source: recipe.source,
 			tags: parseTagsColumn(recipe.tags),
+			photo: photoSrc(recipe.photoKey),
 			steps: recipe.steps.split('\n').filter(Boolean),
 			ingredients: recipe.ingredients.map((i) => ({
 				name: i.name,
@@ -79,11 +82,12 @@ export const actions: Actions = {
 		);
 		return { ok: n ? `${n} article(s) ajouté(s) à la liste de courses` : 'Tout est déjà en stock ou sur la liste 👍' };
 	},
-	supprimer: async ({ locals, url, params }) => {
+	supprimer: async ({ locals, url, params, platform }) => {
 		const { household, db } = requireHousehold(locals, url);
 		const recipe = await getRecipe(db, household.id, params.id);
 		if (!recipe) error(404, 'Recette introuvable');
 		await db.delete(recipes).where(and(eq(recipes.id, recipe.id), eq(recipes.householdId, household.id)));
+		await deletePhoto(platform?.env.BUCKET, recipe.photoKey);
 		redirect(303, '/recettes');
 	}
 };

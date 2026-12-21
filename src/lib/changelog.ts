@@ -25,6 +25,23 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-21-photos',
+		version: '1.5',
+		date: '2026-12-21',
+		title: 'Des photos partout',
+		summary: 'Vos recettes et vos produits ont maintenant leur photo.',
+		changes: [
+			{
+				kind: 'nouveau',
+				text: 'Photo de recette : la photo du magazine est gardée automatiquement, et vous pouvez en ajouter une ou la remplacer.',
+				href: '/recettes'
+			},
+			{ kind: 'nouveau', text: '« Générer avec l’IA » crée une photo appétissante à partir du titre et des ingrédients.' },
+			{ kind: 'nouveau', text: 'Photo des produits du stock, en plus de l’image Open Food Facts.', href: '/stock' },
+			{ kind: 'amelioration', text: 'Les photos sont compressées sur le téléphone avant l’envoi : rapide et économe.' }
+		]
+	},
+	{
 		id: '2026-12-21-categories',
 		version: '1.4',
 		date: '2026-12-21',

@@ -4,13 +4,15 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
 	import TagPicker from './TagPicker.svelte';
+	import RecipePhoto from './RecipePhoto.svelte';
 
 	interface Props {
 		recipe: RecipeInput;
 		action: string;
 		submitLabel?: string;
+		photoPending?: boolean;
 	}
-	let { recipe = $bindable(), action, submitLabel = 'Enregistrer la recette' }: Props = $props();
+	let { recipe = $bindable(), action, submitLabel = 'Enregistrer la recette', photoPending = false }: Props = $props();
 
 	let busy = $state(false);
 	let error = $state<string | null>(null);
@@ -60,6 +62,13 @@
 		<label>Personnes <input type="number" min="1" max="30" bind:value={recipe.servings} /></label>
 	</div>
 
+	<RecipePhoto
+		bind:photoKey={recipe.photoKey}
+		title={recipe.title}
+		ingredients={recipe.ingredients.map((i) => i.name).filter(Boolean)}
+		pending={photoPending}
+	/>
+
 	<TagPicker bind:tags={recipe.tags} />
 
 	<fieldset class="stack">
@@ -85,7 +94,7 @@
 		<textarea bind:value={stepsText} rows="8" placeholder="Préchauffer le four à 180 °C.&#10;Laver et couper les courgettes…"></textarea>
 	</label>
 
-	<button class="btn btn-primary" disabled={busy}>{busy ? 'Enregistrement…' : submitLabel}</button>
+	<button class="btn btn-primary" disabled={busy || photoPending}>{busy ? 'Enregistrement…' : submitLabel}</button>
 </form>
 
 <style>
