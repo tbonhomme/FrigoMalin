@@ -14,6 +14,9 @@
 	const slots = ['midi', 'soir'] as const;
 	let editing = $state<string | null>(null);
 	let mode = $state<'recette' | 'note'>('recette');
+	/** Valeur de la liste des recettes ; NEW = créer une recette à la volée */
+	const NEW = '__nouvelle__';
+	let choice = $state('');
 
 	const planOf = (date: string, slot: string) => data.plans.find((p) => p.date === date && p.slot === slot);
 	const range = $derived({
@@ -27,7 +30,8 @@
 
 	function open(date: string, slot: string) {
 		editing = `${date}|${slot}`;
-		mode = data.recipes.length ? 'recette' : 'note';
+		mode = 'recette';
+		choice = data.recipes.length ? '' : NEW;
 	}
 </script>
 
@@ -55,6 +59,7 @@
 		<p class="alert alert-ok" role="status">
 			{form.ok}
 			{#if form?.courses}<a href="/courses">Voir la liste</a>{/if}
+			{#if form?.newRecipeId}<a href="/recettes/{form.newRecipeId}/modifier">Compléter la recette</a>{/if}
 		</p>
 	{/if}
 
@@ -81,14 +86,20 @@
 								<input type="hidden" name="date" value={day} />
 								<input type="hidden" name="slot" value={slot} />
 								<div class="seg" role="radiogroup" aria-label="Type de repas">
-									<button type="button" class:active={mode === 'recette'} onclick={() => (mode = 'recette')} disabled={!data.recipes.length}>Recette</button>
+									<button type="button" class:active={mode === 'recette'} onclick={() => (mode = 'recette')}>Recette</button>
 									<button type="button" class:active={mode === 'note'} onclick={() => (mode = 'note')}>Note</button>
 								</div>
 								{#if mode === 'recette'}
-									<select name="recipeId" required aria-label="Recette">
+									<select name="recipeId" required aria-label="Recette" bind:value={choice}>
 										<option value="">Choisir une recette…</option>
+										<option value={NEW}>+ Nouvelle recette…</option>
 										{#each data.recipes as r (r.id)}<option value={r.id}>{r.title}</option>{/each}
 									</select>
+									{#if choice === NEW}
+										<!-- svelte-ignore a11y_autofocus -->
+										<input name="newTitle" maxlength="200" required autofocus placeholder="Nom de la recette (ex. Gratin de courgettes)" aria-label="Nom de la nouvelle recette" />
+										<p class="small muted hint">La recette est ajoutée au carnet. Vous pourrez y mettre les ingrédients et les étapes plus tard.</p>
+									{/if}
 									<label class="inline small">Personnes <input type="number" name="servings" min="1" max="30" placeholder="selon la recette" /></label>
 								{:else}
 									<input name="note" maxlength="200" required placeholder="Restes, pizza, chez mamie…" aria-label="Note de repas" />
@@ -232,6 +243,9 @@
 		align-items: center;
 		gap: 0.5rem;
 		font-weight: 400;
+	}
+	.hint {
+		margin: 0;
 	}
 	.inline input {
 		max-width: 140px;

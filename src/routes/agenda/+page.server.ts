@@ -4,11 +4,13 @@ import type { Actions, PageServerLoad } from './$types';
 import { mealPlans, recipes, SLOTS, type Slot } from '$lib/server/db/schema';
 import { requireHousehold } from '$lib/server/guards';
 import { clearMeal, planMeal } from '$lib/server/meals';
-import { getRecipe } from '$lib/server/recipes';
+import { createRecipe, getRecipe } from '$lib/server/recipes';
 import { consumeFromStock } from '$lib/server/stock';
 import { shoppingFromRange } from '$lib/server/week';
 import { isoDateOrNull, str } from '$lib/server/forms';
 import { addDays, mondayOf, parseISODate, toISODate, weekDays } from '$lib/dates';
+
+const NEW_RECIPE = '__nouvelle__';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const { household, db } = requireHousehold(locals, url);
@@ -53,13 +55,32 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const date = isoDateOrNull(form.get('date'));
 		const slot = String(form.get('slot')) as Slot;
-		const recipeId = str(form, 'recipeId') || null;
+		let recipeId = str(form, 'recipeId') || null;
 		const note = str(form, 'note', 200) || null;
-		const servings = Number(form.get('servings')) || null;
+		const servings = Math.min(Math.max(Math.round(Number(form.get('servings')) || 0), 0), 30) || null;
 		if (!date || !SLOTS.includes(slot)) return fail(400, { message: 'Créneau invalide' });
+
+		// « + Nouvelle recette… » : la recette est créée avec son seul titre, à compléter ensuite
+		let newRecipeId: string | null = null;
+		if (recipeId === NEW_RECIPE) {
+			const title = str(form, 'newTitle', 200);
+			if (!title) return fail(400, { message: 'Donnez un nom à la nouvelle recette' });
+			recipeId = newRecipeId = await createRecipe(db, household.id, user.id, {
+				title,
+				servings: servings ?? 4,
+				ingredients: [],
+				steps: [],
+				source: 'manuel',
+				tags: [],
+				photoKey: null
+			});
+		}
+
 		if (!recipeId && !note) return fail(400, { message: 'Choisissez une recette ou écrivez une note' });
-		if (recipeId && !(await getRecipe(db, household.id, recipeId))) return fail(404, { message: 'Recette introuvable' });
+		if (recipeId && !newRecipeId && !(await getRecipe(db, household.id, recipeId)))
+			return fail(404, { message: 'Recette introuvable' });
 		await planMeal(db, household.id, user.id, { date, slot, recipeId, note: recipeId ? null : note, servings });
+		if (newRecipeId) return { ok: 'Recette ajoutée au carnet et au menu.', newRecipeId };
 		return {};
 	},
 	vider: async ({ request, locals, url }) => {

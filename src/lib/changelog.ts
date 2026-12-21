@@ -25,6 +25,16 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-21-recette-agenda',
+		version: '1.10',
+		date: '2026-12-21',
+		title: 'Une recette qui manque ? Créez-la depuis l’agenda',
+		summary: 'Dans l’agenda, « + Nouvelle recette… » ajoute directement un plat au carnet et au menu.',
+		changes: [
+			{ kind: 'nouveau', text: 'Option « + Nouvelle recette… » dans la liste des recettes de l’agenda.', href: '/agenda' }
+		]
+	},
+	{
 		id: '2026-12-21-rgpd',
 		version: '1.9',
 		date: '2026-12-21',
