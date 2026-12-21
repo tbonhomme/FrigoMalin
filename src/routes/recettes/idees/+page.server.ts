@@ -4,6 +4,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { SLOTS, stockItems, type Slot } from '$lib/server/db/schema';
 import { requireHousehold } from '$lib/server/guards';
 import { friendlyAiError, generateRecipesFromStock } from '$lib/server/ai';
+import { aiUsageRecorder } from '$lib/server/ai-usage';
 import { createRecipe, parseRecipePayload } from '$lib/server/recipes';
 import { planMeal } from '$lib/server/meals';
 import { isoDateOrNull, str } from '$lib/server/forms';
@@ -36,12 +37,18 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 export const actions: Actions = {
 	generer: async ({ request, locals, url, platform }) => {
-		const { household, db } = requireHousehold(locals, url);
+		const { household, user, db } = requireHousehold(locals, url);
 		const wishes = str(await request.formData(), 'wishes', 300);
 		const stock = await loadStock(db, household.id);
 		if (!stock.length) return fail(400, { wishes, message: "Votre stock est vide : ajoutez d'abord quelques articles." });
 		try {
-			const ideas = await generateRecipesFromStock(platform!.env, stock.slice(0, 150), wishes);
+			const ideas = await generateRecipesFromStock(
+				platform!.env,
+				stock.slice(0, 150),
+				wishes,
+				3,
+				aiUsageRecorder(db, platform, { householdId: household.id, userId: user.id }, 'idees')
+			);
 			if (!ideas.length) return fail(502, { wishes, message: "L'IA n'a proposé aucune recette. Réessayez." });
 			return { wishes, ideas };
 		} catch (e) {

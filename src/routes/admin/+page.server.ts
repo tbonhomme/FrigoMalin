@@ -16,6 +16,7 @@ import {
 } from '$lib/server/db/schema';
 import { requireAdmin } from '$lib/server/guards';
 import { randomToken } from '$lib/server/auth';
+import { loadAiUsage } from '$lib/server/ai-usage';
 
 const INVITE_DAYS = 7;
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -24,7 +25,7 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 	const { household, db } = requireAdmin(locals, url);
 	const hid = household.id;
 
-	const [members, invitations, stats] = await Promise.all([
+	const [members, invitations, stats, aiUsage] = await Promise.all([
 		db
 			.select({ id: users.id, name: users.name, email: users.email, role: memberships.role, since: memberships.createdAt })
 			.from(memberships)
@@ -48,7 +49,8 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 			db.select({ n: count() }).from(mealPlans).where(eq(mealPlans.householdId, hid)),
 			db.select({ n: count() }).from(shoppingItems).where(eq(shoppingItems.householdId, hid)),
 			db.select({ n: count() }).from(productCache)
-		])
+		]),
+		loadAiUsage(db, hid)
 	]);
 
 	return {
@@ -66,9 +68,11 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 			shopping: stats[3][0].n,
 			productCache: stats[4][0].n
 		},
+		aiUsage,
 		models: {
 			vision: platform?.env.AI_MODEL_VISION ?? '(défaut)',
-			text: platform?.env.AI_MODEL_TEXT ?? '(défaut)'
+			text: platform?.env.AI_MODEL_TEXT ?? '(défaut)',
+			image: platform?.env.AI_MODEL_IMAGE ?? '(défaut)'
 		},
 		bindings: {
 			d1: Boolean(platform?.env.DB),

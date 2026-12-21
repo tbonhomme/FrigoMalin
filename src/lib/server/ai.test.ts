@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AiError, extractJson, friendlyAiError } from './ai';
+import { AiError, callUsage, extractJson, friendlyAiError } from './ai';
 
 describe('friendlyAiError', () => {
 	it('traduit le refus de l’offre gratuite', () => {
@@ -27,5 +27,20 @@ describe('extractJson', () => {
 	});
 	it('lève une erreur lisible sur un JSON cassé', () => {
 		expect(() => extractJson('{"a": ')).toThrow(AiError);
+	});
+});
+
+describe('callUsage', () => {
+	it("utilise l'usage renvoyé par l'IA", () => {
+		const c = callUsage('@cf/google/gemma-4-26b-a4b-it', [], 'x', { prompt_tokens: 1000, completion_tokens: 500 });
+		expect(c.measured).toBe(true);
+		expect(c.neurons).toBeCloseTo(9.091 + 13.6365, 3);
+	});
+	it('estime sans usage, image comprise', () => {
+		const messages = [{ role: 'user', content: [{ type: 'text', text: 'abcd' }, { type: 'image_url' }] }];
+		const c = callUsage('@cf/google/gemma-4-26b-a4b-it', messages, 'abcdefgh', undefined);
+		expect(c.measured).toBe(false);
+		expect(c.inputTokens).toBe(1 + 1500);
+		expect(c.outputTokens).toBe(2);
 	});
 });
