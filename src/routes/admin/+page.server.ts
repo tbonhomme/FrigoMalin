@@ -50,7 +50,7 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 			db.select({ n: count() }).from(shoppingItems).where(eq(shoppingItems.householdId, hid)),
 			db.select({ n: count() }).from(productCache)
 		]),
-		loadAiUsage(db, hid)
+		household.demoExpiresAt ? null : loadAiUsage(db, hid)
 	]);
 
 	return {
@@ -93,6 +93,7 @@ async function adminCount(db: App.Locals['db'], hid: string) {
 export const actions: Actions = {
 	inviter: async ({ request, locals, url }) => {
 		const { household, user, db } = requireAdmin(locals, url);
+		if (household.demoExpiresAt) return fail(403, { message: 'Les invitations sont désactivées dans la démo' });
 		const role = String((await request.formData()).get('role') ?? 'member') as Role;
 		if (!ROLES.includes(role)) return fail(400, { message: 'Rôle inconnu' });
 		await db.insert(householdInvitations).values({

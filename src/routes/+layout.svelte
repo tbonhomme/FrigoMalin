@@ -72,6 +72,12 @@
 	</header>
 
 	<main class:with-tabbar={data.user && data.household}>
+		{#if data.household?.demoExpiresAt}
+			<form class="demo-banner" method="POST" action="/demo?/quitter">
+				<span><strong>Mode démo</strong> : données fictives, effacées automatiquement sous 24 h.</span>
+				<button class="btn btn-sm btn-accent">Créer mon vrai compte</button>
+			</form>
+		{/if}
 		{@render children()}
 	</main>
 
@@ -137,6 +143,20 @@
 		border-radius: 50%;
 		background: var(--accent);
 		border: 2px solid var(--bg-card);
+	}
+	.demo-banner {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 1rem;
+		background: var(--accent-soft);
+		color: var(--accent-text);
+		border: 1px solid var(--accent);
+		border-radius: 12px;
+		padding: 0.6rem 0.9rem;
+		margin-bottom: 1rem;
+		font-size: 0.9rem;
 	}
 	.household {
 		font-size: 0.8125rem;

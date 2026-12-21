@@ -13,6 +13,8 @@ declare global {
 				role: Role;
 				themePrimary: string | null;
 				themeAccent: string | null;
+				/** Renseigné pour un foyer de démonstration (date d'effacement, ISO) */
+				demoExpiresAt: string | null;
 			} | null;
 		}
 		interface Platform {

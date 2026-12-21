@@ -40,6 +40,8 @@ export const households = sqliteTable('households', {
 	/** Surcharge facultative des couleurs du thème (menu d'administration) */
 	themePrimary: text('theme_primary'),
 	themeAccent: text('theme_accent'),
+	/** Foyer de démonstration : effacé automatiquement après cette date */
+	demoExpiresAt: integer('demo_expires_at', { mode: 'timestamp_ms' }),
 	createdAt: createdAt()
 });
 

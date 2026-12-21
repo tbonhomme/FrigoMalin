@@ -29,5 +29,6 @@
 	</form>
 	<p class="muted small">
 		Pas encore de compte ? <a href="/inscription{suite ? `?suite=${encodeURIComponent(suite)}` : ''}">Créer un compte</a>
+		· <a href="/demo">Essayer la démo</a>
 	</p>
 </AuthCard>

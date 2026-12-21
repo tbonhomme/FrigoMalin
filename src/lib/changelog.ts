@@ -25,6 +25,22 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-21-demo',
+		version: '1.7',
+		date: '2026-12-21',
+		title: 'Essayez la démo sans inscription',
+		summary: "Un bouton « Essayer la démo » ouvre une famille fictive déjà remplie, pour découvrir l'appli en un clic.",
+		changes: [
+			{
+				kind: 'nouveau',
+				text: 'Démo pré-remplie : stock, recettes classées, repas de la semaine et liste de courses.',
+				href: '/demo'
+			},
+			{ kind: 'nouveau', text: 'Chaque visiteur a sa propre démo, effacée automatiquement au bout de 24 heures.' },
+			{ kind: 'nouveau', text: 'Bouton « Créer mon vrai compte » pour passer de la démo à son propre foyer.' }
+		]
+	},
+	{
 		id: '2026-12-21-conso-ia',
 		version: '1.6',
 		date: '2026-12-21',

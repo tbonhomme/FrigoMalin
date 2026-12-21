@@ -32,6 +32,9 @@
 			<a class="btn btn-accent" href="/inscription">Créer un compte</a>
 			<a class="btn" href="/connexion">Se connecter</a>
 		</div>
+		<form method="POST" action="/demo?/entrer" class="row center">
+			<button class="btn btn-ghost">Essayer la démo, sans inscription →</button>
+		</form>
 		<ul class="features">
 			<li><strong>Stock</strong> frigo, congélateur et placards, rempli en scannant les codes-barres</li>
 			<li><strong>Recettes</strong> numérisées depuis vos magazines ou inventées avec ce qu'il reste</li>
