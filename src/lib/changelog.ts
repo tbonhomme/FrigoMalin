@@ -25,6 +25,26 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-21-prix',
+		version: '1.8',
+		date: '2026-12-21',
+		title: 'Comparez les prix en magasin',
+		summary:
+			'Scannez un produit en rayon et voyez son prix chez E.Leclerc, Carrefour, Intermarché, Hyper U, Lidl et Aldi.',
+		changes: [
+			{
+				kind: 'nouveau',
+				text: 'Mode « Comparer les prix » du scanner : dernier prix relevé dans chaque enseigne, le moins cher en premier.',
+				href: '/stock/scanner?mode=prix'
+			},
+			{ kind: 'nouveau', text: 'Les prix aussi affichés quand vous scannez un produit pour le ranger dans le stock.' },
+			{
+				kind: 'nouveau',
+				text: '« Pas de prix disponible » quand aucune enseigne n\'a de relevé, et « prix ancien » au-delà de 3 mois.'
+			}
+		]
+	},
+	{
 		id: '2026-12-21-demo',
 		version: '1.7',
 		date: '2026-12-21',
