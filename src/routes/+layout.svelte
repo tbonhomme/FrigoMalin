@@ -1,4 +1,7 @@
 <script lang="ts">
+	// Polices servies par l'appli (pas de Google Fonts : aucune adresse IP transmise à Google)
+	import '@fontsource-variable/inter';
+	import '@fontsource-variable/plus-jakarta-sans';
 	import '../app.css';
 	import { page } from '$app/state';
 	import Wordmark from '$lib/components/Wordmark.svelte';
@@ -79,6 +82,12 @@
 			</form>
 		{/if}
 		{@render children()}
+		<footer class="site-footer small">
+			<a href="/confidentialite">Confidentialité</a>
+			<a href="/confidentialite#mentions-legales">Mentions légales</a>
+			<a href="/credits">Crédits</a>
+			<a href="/nouveautes">Nouveautés</a>
+		</footer>
 	</main>
 
 	{#if data.user && data.household}
@@ -143,6 +152,18 @@
 		border-radius: 50%;
 		background: var(--accent);
 		border: 2px solid var(--bg-card);
+	}
+	.site-footer {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.4rem 1.2rem;
+		margin-top: 2.5rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--border-subtle);
+	}
+	.site-footer a {
+		color: var(--text-muted);
 	}
 	.demo-banner {
 		display: flex;

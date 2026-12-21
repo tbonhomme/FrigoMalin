@@ -10,6 +10,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import { CHANGELOG } from '$lib/changelog';
 	import { changelogSeen } from '$lib/changelog-seen.svelte';
+	import { page } from '$app/state';
 
 	let { data } = $props();
 	const todayLabel = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -18,6 +19,9 @@
 <svelte:head><title>FrigoMalin</title></svelte:head>
 
 {#if data.landing}
+	{#if page.url.searchParams.get('compte') === 'supprime'}
+		<p class="alert alert-ok" role="status">Votre compte a bien été supprimé. Merci d'avoir utilisé FrigoMalin.</p>
+	{/if}
 	<div class="landing">
 		<img src="/logo.png" alt="FrigoMalin" width="320" height="240" />
 		<p class="tagline">Organisez vos repas à partir de votre stock, faites des courses malignes et ne gaspillez plus.</p>

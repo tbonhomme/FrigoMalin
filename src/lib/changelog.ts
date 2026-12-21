@@ -25,6 +25,19 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-21-rgpd',
+		version: '1.9',
+		date: '2026-12-21',
+		title: 'Vos données, en toute transparence',
+		summary: 'Nouvelle page Confidentialité (RGPD et mentions légales), page Crédits et suppression du compte en un clic.',
+		changes: [
+			{ kind: 'nouveau', text: 'Page Confidentialité et mentions légales : données utilisées, durées, droits.', href: '/confidentialite' },
+			{ kind: 'nouveau', text: 'Page Crédits : données, modèles d’IA, polices et logiciels utilisés.', href: '/credits' },
+			{ kind: 'nouveau', text: 'Bouton « Supprimer mon compte » dans Mon foyer.', href: '/foyer' },
+			{ kind: 'amelioration', text: 'Polices servies par l’appli : plus aucune connexion à Google Fonts.' }
+		]
+	},
+	{
 		id: '2026-12-21-prix',
 		version: '1.8',
 		date: '2026-12-21',
