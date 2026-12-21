@@ -3,12 +3,14 @@ import type { Actions, PageServerLoad } from './$types';
 import { requireHousehold } from '$lib/server/guards';
 import { parseTagsColumn } from '$lib/recipe-tags';
 import { getRecipe, parseRecipePayload, updateRecipe } from '$lib/server/recipes';
+import { stockForPicker } from '$lib/server/stock';
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const { household, db } = requireHousehold(locals, url);
-	const recipe = await getRecipe(db, household.id, params.id);
+	const [recipe, stock] = await Promise.all([getRecipe(db, household.id, params.id), stockForPicker(db, household.id)]);
 	if (!recipe) error(404, 'Recette introuvable');
 	return {
+		stock,
 		id: recipe.id,
 		recipe: {
 			title: recipe.title,

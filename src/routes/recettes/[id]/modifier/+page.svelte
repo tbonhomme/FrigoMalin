@@ -16,7 +16,7 @@
 		<a class="btn btn-sm" href="/recettes/{data.id}">Annuler</a>
 	</div>
 	<section class="card">
-		<RecipeEditor bind:recipe action="" />
+		<RecipeEditor bind:recipe action="" stock={data.stock} />
 	</section>
 </div>
 

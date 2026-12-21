@@ -1,7 +1,8 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Database } from './db';
 import { stockItems, type Zone } from './db/schema';
-import { nameKey, round, sameIngredient } from '$lib/units';
+import { nameKey, round, sameIngredient, type BaseUnit } from '$lib/units';
+import type { StockPick } from '$lib/stock-pick';
 
 export interface NewStock {
 	name: string;
@@ -97,4 +98,34 @@ export async function consumeFromStock(
 		else await db.update(stockItems).set({ quantity: rest, updatedAt: new Date() }).where(eq(stockItems.id, s.id));
 	}
 	return left;
+}
+
+/** Stock du foyer regroupé par nom et unité, les dates limites les plus proches d'abord */
+export async function stockForPicker(db: Database, householdId: string): Promise<StockPick[]> {
+	const rows = await db
+		.select({
+			name: stockItems.name,
+			key: stockItems.nameKey,
+			quantity: stockItems.quantity,
+			unit: stockItems.unit,
+			expiresOn: stockItems.expiresOn
+		})
+		.from(stockItems)
+		.where(eq(stockItems.householdId, householdId));
+	const groups = new Map<string, StockPick>();
+	for (const r of rows) {
+		if (r.quantity <= 0) continue;
+		const id = `${r.key}|${r.unit}`;
+		const g = groups.get(id);
+		if (!g) {
+			groups.set(id, { name: r.name, key: r.key, quantity: r.quantity, unit: r.unit as BaseUnit, expiresOn: r.expiresOn });
+			continue;
+		}
+		g.quantity = round(g.quantity + r.quantity);
+		if (r.expiresOn && (!g.expiresOn || r.expiresOn < g.expiresOn)) g.expiresOn = r.expiresOn;
+	}
+	return [...groups.values()].sort(
+		(a, b) =>
+			(a.expiresOn ?? '9999').localeCompare(b.expiresOn ?? '9999') || a.name.localeCompare(b.name, 'fr')
+	);
 }
