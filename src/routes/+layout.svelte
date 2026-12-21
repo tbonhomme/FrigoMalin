@@ -8,8 +8,13 @@
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
 	import Shield from '@lucide/svelte/icons/shield';
+	import Megaphone from '@lucide/svelte/icons/megaphone';
+	import { onMount } from 'svelte';
+	import { changelogSeen } from '$lib/changelog-seen.svelte';
 
 	let { data, children } = $props();
+
+	onMount(() => changelogSeen.init());
 
 	const nav = $derived([
 		{ href: '/', label: 'Accueil', icon: House },
@@ -49,6 +54,16 @@
 				{/each}
 			</nav>
 		{/if}
+		<a
+			class="news"
+			class:active={page.url.pathname === '/nouveautes'}
+			href="/nouveautes"
+			title="Nouveautés"
+			aria-label={changelogSeen.hasUnread ? 'Nouveautés (non lues)' : 'Nouveautés'}
+		>
+			<Megaphone size={20} strokeWidth={1.75} />
+			{#if changelogSeen.hasUnread}<span class="news-dot"></span>{/if}
+		</a>
 		{#if data.user}
 			<a class="household" href="/foyer" title="Mon foyer et mon compte">
 				{data.household?.name ?? 'Choisir un foyer'}
@@ -98,8 +113,32 @@
 	.brand img {
 		border-radius: 8px;
 	}
-	.household {
+	.news {
+		position: relative;
 		margin-left: auto;
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 9999px;
+		color: var(--text-muted);
+	}
+	.news:hover,
+	.news.active {
+		background: var(--primary-soft);
+		color: var(--primary-text);
+	}
+	.news-dot {
+		position: absolute;
+		top: 6px;
+		right: 6px;
+		width: 9px;
+		height: 9px;
+		border-radius: 50%;
+		background: var(--accent);
+		border: 2px solid var(--bg-card);
+	}
+	.household {
 		font-size: 0.8125rem;
 		font-weight: 500;
 		color: var(--text-muted);

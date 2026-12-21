@@ -1,0 +1,92 @@
+/**
+ * Journal des mises à jour de FrigoMalin, affiché sur la page /nouveautes.
+ *
+ * Pour annoncer une nouveauté : ajouter une entrée EN TÊTE de liste avec un
+ * `id` jamais utilisé. Les utilisateurs qui ne l'ont pas encore vue voient
+ * une pastille sur l'icône Nouveautés et un bandeau sur l'accueil.
+ */
+
+export type ChangeKind = 'nouveau' | 'amelioration' | 'correction';
+
+export interface ChangelogEntry {
+	id: string;
+	version: string;
+	date: string; // AAAA-MM-JJ
+	title: string;
+	summary: string;
+	changes: { kind: ChangeKind; text: string; href?: string }[];
+}
+
+export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
+	nouveau: 'Nouveau',
+	amelioration: 'Amélioration',
+	correction: 'Correction'
+};
+
+export const CHANGELOG: ChangelogEntry[] = [
+	{
+		id: '2026-12-21-partage',
+		version: '1.3',
+		date: '2026-12-21',
+		title: 'Partagez vos recettes',
+		summary: 'Publiez vos recettes sur les réseaux sociaux avec un visuel aux couleurs de FrigoMalin.',
+		changes: [
+			{
+				kind: 'nouveau',
+				text: 'Bouton « Partager » sur chaque recette : visuel carré (publication) ou story, partage direct vers Instagram, WhatsApp ou Facebook depuis le téléphone.',
+				href: '/recettes'
+			},
+			{ kind: 'nouveau', text: 'Légende prête à copier avec les ingrédients et les hashtags #FrigoMalin #antigaspi.' },
+			{ kind: 'nouveau', text: 'Cette page Nouveautés, pour suivre les évolutions de l’appli.' }
+		]
+	},
+	{
+		id: '2026-12-21-turquoise',
+		version: '1.2',
+		date: '2026-12-21',
+		title: 'Nouvelles couleurs',
+		summary: 'FrigoMalin passe au bleu turquoise et l’import de photos ouvre la galerie.',
+		changes: [
+			{ kind: 'amelioration', text: 'Nouvelle couleur principale bleu turquoise, logo et icônes compris.' },
+			{
+				kind: 'amelioration',
+				text: 'Numériser une recette ou lire un code-barres : vous pouvez maintenant choisir une photo dans votre galerie, et plus seulement prendre une photo.'
+			}
+		]
+	},
+	{
+		id: '2026-12-21-photos',
+		version: '1.1',
+		date: '2026-12-21',
+		title: 'Vos photos restent chez vous',
+		summary: 'Aucune photo n’est plus conservée sur nos serveurs.',
+		changes: [
+			{
+				kind: 'amelioration',
+				text: 'Les photos de magazines servent uniquement à lire la recette, puis sont oubliées : rien n’est enregistré.'
+			},
+			{ kind: 'amelioration', text: 'Les produits scannés affichent l’image d’Open Food Facts quand elle existe.' }
+		]
+	},
+	{
+		id: '2026-12-20-lancement',
+		version: '1.0',
+		date: '2026-12-20',
+		title: 'Lancement de FrigoMalin',
+		summary: 'La première version de l’appli anti-gaspi du foyer.',
+		changes: [
+			{ kind: 'nouveau', text: 'Stock du frigo, du congélateur et des placards, avec les dates de péremption.', href: '/stock' },
+			{ kind: 'nouveau', text: 'Scan des codes-barres pour remplir le stock en un geste.', href: '/stock/scanner' },
+			{ kind: 'nouveau', text: 'Carnet de recettes, numérisation des recettes de magazines par l’IA.', href: '/recettes' },
+			{ kind: 'nouveau', text: '« Que cuisiner ? » : des idées de recettes avec ce qu’il reste.', href: '/recettes/idees' },
+			{ kind: 'nouveau', text: 'Agenda des repas midi et soir, partagé par tout le foyer.', href: '/agenda' },
+			{ kind: 'nouveau', text: 'Liste de courses calculée automatiquement : seulement ce qui manque.', href: '/courses' },
+			{ kind: 'nouveau', text: 'Foyers partagés avec invitations, et couleurs personnalisables par l’administrateur.' }
+		]
+	}
+];
+
+export const LATEST_CHANGE_ID = CHANGELOG[0].id;
+
+/** Clé localStorage de la dernière nouveauté vue sur cet appareil. */
+export const SEEN_KEY = 'fm_changelog_seen';
