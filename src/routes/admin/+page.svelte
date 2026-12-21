@@ -86,12 +86,12 @@
 		<form method="POST" action="?/foyer" class="stack" use:enhance>
 			<label>Nom du foyer <input name="name" value={data.household?.name} required maxlength="80" /></label>
 			<div class="form-grid">
-				<label>Couleur principale <input type="color" name="primary" value={data.household?.themePrimary ?? '#6b8e23'} /></label>
+				<label>Couleur principale <input type="color" name="primary" value={data.household?.themePrimary ?? '#0891b2'} /></label>
 				<label>Couleur d'accent <input type="color" name="accent" value={data.household?.themeAccent ?? '#f97316'} /></label>
 			</div>
 			<div class="row">
 				<button class="btn btn-primary">Enregistrer</button>
-				<button class="btn" name="reset" value="1">Revenir à la charte (olive / clémentine)</button>
+				<button class="btn" name="reset" value="1">Revenir à la charte (turquoise / clémentine)</button>
 			</div>
 		</form>
 	</section>

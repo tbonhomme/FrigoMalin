@@ -70,8 +70,8 @@
 			</div>
 		</div>
 		<label class="btn btn-accent" aria-disabled={scanning}>
-			{#if scanning}<Sparkles size={18} /> Lecture de la recette…{:else}<Camera size={18} strokeWidth={2} /> Photographier ou importer une page{/if}
-			<input class="sr-only" type="file" accept="image/*" capture="environment" onchange={onMagazine} disabled={scanning} />
+			{#if scanning}<Sparkles size={18} /> Lecture de la recette…{:else}<Camera size={18} strokeWidth={2} /> Prendre une photo ou choisir dans la galerie{/if}
+			<input class="sr-only" type="file" accept="image/*" onchange={onMagazine} disabled={scanning} />
 		</label>
 		{#if scanOk}<p class="alert alert-ok" role="status">Recette extraite ✓ Vérifiez les quantités puis enregistrez.</p>{/if}
 		{#if scanError}<p class="alert" role="alert">{scanError}</p>{/if}

@@ -211,10 +211,10 @@
 				<button class="btn">Rechercher</button>
 			</form>
 			<div class="card stack">
-				<p class="small muted">La caméra n'arrive pas à lire ? Prenez le code-barres en photo.</p>
+				<p class="small muted">La caméra n'arrive pas à lire ? Prenez le code-barres en photo ou choisissez une image de la galerie.</p>
 				<label class="btn">
-					<Camera size={18} strokeWidth={1.75} /> Photo du code-barres
-					<input class="sr-only" type="file" accept="image/*" capture="environment" onchange={fromPhoto} />
+					<Camera size={18} strokeWidth={1.75} /> Photo ou image du code-barres
+					<input class="sr-only" type="file" accept="image/*" onchange={fromPhoto} />
 				</label>
 			</div>
 		</div>

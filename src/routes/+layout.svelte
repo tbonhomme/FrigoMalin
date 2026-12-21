@@ -25,7 +25,7 @@
 
 	const theme = $derived(
 		[
-			data.household?.themePrimary ? `--primary:${data.household.themePrimary};--status-fresh:${data.household.themePrimary}` : '',
+			data.household?.themePrimary ? `--primary:${data.household.themePrimary}` : '',
 			data.household?.themeAccent ? `--accent:${data.household.themeAccent}` : ''
 		]
 			.filter(Boolean)
