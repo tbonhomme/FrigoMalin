@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import StockForm from '$lib/components/StockForm.svelte';
+	import PriceCompare from '$lib/components/PriceCompare.svelte';
 	import { decode, preloadScanner } from '$lib/scanner';
 	import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
 	import Camera from '@lucide/svelte/icons/camera';
@@ -26,6 +28,8 @@
 	let manualCode = $state('');
 	let product = $state<Product | null>(null);
 	let zone = $state('frigo');
+	/** « prix » : comparer les prix en magasin sans ajouter au stock */
+	let mode = $state<'stock' | 'prix'>(page.url.searchParams.get('mode') === 'prix' ? 'prix' : 'stock');
 
 	onMount(() => {
 		preloadScanner();
@@ -142,24 +146,37 @@
 	}
 </script>
 
-<svelte:head><title>Scanner un produit · FrigoMalin</title></svelte:head>
+<svelte:head><title>{mode === 'prix' ? 'Comparer les prix' : 'Scanner un produit'} · FrigoMalin</title></svelte:head>
 
 <div class="stack page">
 	<div class="spread">
-		<h1>Scanner un produit</h1>
+		<h1>{mode === 'prix' ? 'Comparer les prix' : 'Scanner un produit'}</h1>
 		<a class="btn btn-sm" href="/stock">Retour au stock</a>
+	</div>
+
+	<div class="modes" role="tablist" aria-label="Que faire du produit scanné ?">
+		<button type="button" role="tab" aria-selected={mode === 'stock'} class:on={mode === 'stock'} onclick={() => (mode = 'stock')}
+			>Ajouter au stock</button
+		>
+		<button type="button" role="tab" aria-selected={mode === 'prix'} class:on={mode === 'prix'} onclick={() => (mode = 'prix')}
+			>Comparer les prix</button
+		>
 	</div>
 
 	{#if toast}<p class="alert alert-ok" role="status">{toast}</p>{/if}
 
-	<label class="zone-pick">
-		Ranger dans
-		<select bind:value={zone}>
-			<option value="frigo">Frigo</option>
-			<option value="congelateur">Congélateur</option>
-			<option value="sec">Stock sec</option>
-		</select>
-	</label>
+	{#if mode === 'stock'}
+		<label class="zone-pick">
+			Ranger dans
+			<select bind:value={zone}>
+				<option value="frigo">Frigo</option>
+				<option value="congelateur">Congélateur</option>
+				<option value="sec">Stock sec</option>
+			</select>
+		</label>
+	{:else}
+		<p class="muted small">Scannez un produit en rayon : FrigoMalin affiche son prix chez E.Leclerc, Carrefour, Intermarché, Hyper U, Lidl et Aldi.</p>
+	{/if}
 
 	{#if status !== 'result'}
 		<div class="viewer card" class:hidden={status === 'error'}>
@@ -192,16 +209,23 @@
 				<p class="muted small">Code {product.barcode}. Complétez la fiche à la main.</p>
 			{/if}
 			{#key product.barcode}
-				<StockForm
-					name={product.name ?? ''}
-					quantity={product.unit === 'piece' ? 1 : (product.quantity ?? 1)}
-					unit={product.unit === 'piece' ? 'piece' : (product.unit ?? 'piece')}
-					{zone}
-					barcode={product.barcode}
-					photoUrl={product.imageUrl}
-					onsaved={saved}
-				/>
+				<PriceCompare barcode={product.barcode} />
 			{/key}
+			{#if mode === 'prix'}
+				<button class="btn" onclick={() => (mode = 'stock')}>Ajouter ce produit au stock</button>
+			{:else}
+				{#key product.barcode}
+					<StockForm
+						name={product.name ?? ''}
+						quantity={product.unit === 'piece' ? 1 : (product.quantity ?? 1)}
+						unit={product.unit === 'piece' ? 'piece' : (product.unit ?? 'piece')}
+						{zone}
+						barcode={product.barcode}
+						photoUrl={product.imageUrl}
+						onsaved={saved}
+					/>
+				{/key}
+			{/if}
 			<button class="btn btn-ghost" onclick={start}><ScanBarcode size={18} /> Scanner un autre produit</button>
 		</section>
 	{:else}
@@ -228,6 +252,30 @@
 	.page {
 		max-width: 640px;
 		margin: 0 auto;
+	}
+	.modes {
+		display: inline-flex;
+		align-self: flex-start;
+		background: var(--bg-card);
+		border: 1px solid var(--border-subtle);
+		border-radius: 999px;
+		padding: 3px;
+	}
+	.modes button {
+		border: 0;
+		background: none;
+		font: inherit;
+		font-size: 0.9rem;
+		padding: 0.45rem 1rem;
+		border-radius: 999px;
+		color: var(--text-muted);
+		min-height: 40px;
+		cursor: pointer;
+	}
+	.modes button.on {
+		background: var(--primary);
+		color: #fff;
+		font-weight: 600;
 	}
 	.zone-pick {
 		flex-direction: row;

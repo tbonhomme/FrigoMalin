@@ -3,6 +3,7 @@
 	import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
 	import Camera from '@lucide/svelte/icons/camera';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import Euro from '@lucide/svelte/icons/euro';
 	import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import Megaphone from '@lucide/svelte/icons/megaphone';
@@ -62,6 +63,7 @@
 			<a class="btn btn-accent" href="/stock/scanner"><ScanBarcode size={18} strokeWidth={2} /> Scanner mes courses</a>
 			<a class="btn" href="/recettes/nouvelle"><Camera size={18} strokeWidth={1.75} /> Numériser une recette</a>
 			<a class="btn" href="/recettes/idees"><Sparkles size={18} strokeWidth={1.75} /> Que cuisiner ?</a>
+			<a class="btn" href="/stock/scanner?mode=prix"><Euro size={18} strokeWidth={1.75} /> Comparer les prix</a>
 		</div>
 
 		<div class="grid">
