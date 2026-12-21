@@ -1,6 +1,6 @@
 /*
- * Charte graphique FrigoMalin — variante vert olive.
- * Règle 60-30-10 : neutres / vert olive (identité) / orange clémentine (actions clés).
+ * Charte graphique FrigoMalin — variante bleu turquoise.
+ * Règle 60-30-10 : neutres / bleu turquoise (identité) / orange clémentine (actions clés).
  * Toutes les couleurs passent par ces variables : un foyer peut surcharger
  * --primary et --accent depuis le menu d'administration.
  */
@@ -12,11 +12,11 @@
 	--text-main: #1f2937;
 	--text-muted: #6b7280;
 
-	/* 30 % — Identité (vert olive) */
-	--primary: #6b8e23;
-	--primary-hover: #556b2f;
-	--primary-soft: #f4f7ec;
-	--primary-text: #4a5d23;
+	/* 30 % — Identité (bleu turquoise) */
+	--primary: #0891b2;
+	--primary-hover: #0e7490;
+	--primary-soft: #ecfeff;
+	--primary-text: #155e75;
 
 	/* 10 % — Accent « Malin » (orange clémentine) */
 	--accent: #f97316;
@@ -25,7 +25,7 @@
 	--accent-text: #c2410c;
 
 	/* Statuts du stock */
-	--status-fresh: #6b8e23;
+	--status-fresh: #10b981;
 	--status-soon: #f59e0b;
 	--status-urgent: #ef4444;
 	--status-frozen: #3b82f6;
@@ -45,15 +45,15 @@
 		--border-subtle: #334155;
 		--text-main: #f8fafc;
 		--text-muted: #94a3b8;
-		--primary: #a3c35a;
-		--primary-hover: #b5d16f;
-		--primary-soft: rgba(163, 195, 90, 0.15);
-		--primary-text: #c5dc8c;
+		--primary: #22d3ee;
+		--primary-hover: #67e8f9;
+		--primary-soft: rgba(34, 211, 238, 0.15);
+		--primary-text: #a5f3fc;
 		--accent: #fb923c;
 		--accent-hover: #fdba74;
 		--accent-soft: rgba(251, 146, 60, 0.15);
 		--accent-text: #fdba74;
-		--status-fresh: #a3c35a;
+		--status-fresh: #34d399;
 	}
 }
 

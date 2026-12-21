@@ -20,8 +20,8 @@ Stack : **SvelteKit 2** (Svelte 5) sur **Cloudflare Workers**, base **D1** avec 
 
 ## Identité visuelle
 
-La charte graphique est appliquée avec la variante **vert olive** :
-`--primary: #6B8E23` (survol `#556B2F`, fond `#F4F7EC`, texte `#4A5D23`, mode sombre `#A3C35A`), accent orange clémentine `#F97316`, polices Plus Jakarta Sans et Inter. Toutes les couleurs sont des variables CSS dans `src/app.css` ; chaque foyer peut les surcharger depuis le menu d'administration. Le logo a été recoloré en olive (`static/logo.png`, icônes `static/icon-*.png`).
+La charte graphique est appliquée avec la variante **bleu turquoise** :
+`--primary: #0891B2` (survol `#0E7490`, fond `#ECFEFF`, texte `#155E75`, mode sombre `#22D3EE`), accent orange clémentine `#F97316`, polices Plus Jakarta Sans et Inter. Le statut « frais » du stock reste vert (`#10B981`) pour ne pas se confondre avec le bleu du congélateur. Toutes les couleurs sont des variables CSS dans `src/app.css` ; chaque foyer peut les surcharger depuis le menu d'administration. Le logo a été recoloré en turquoise (`static/logo.png`, icônes `static/icon-*.png`).
 
 ## Démarrer en local
 
