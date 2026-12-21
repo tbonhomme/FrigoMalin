@@ -37,7 +37,8 @@ export const CHANGELOG: ChangelogEntry[] = [
 				href: '/recettes'
 			},
 			{ kind: 'nouveau', text: 'Légende prête à copier avec les ingrédients et les hashtags #FrigoMalin #antigaspi.' },
-			{ kind: 'nouveau', text: 'Cette page Nouveautés, pour suivre les évolutions de l’appli.' }
+			{ kind: 'nouveau', text: 'Cette page Nouveautés, pour suivre les évolutions de l’appli.' },
+			{ kind: 'amelioration', text: 'La page d’accueil présente mieux FrigoMalin : l’appli anti-gaspi qui évite d’acheter en double.' }
 		]
 	},
 	{

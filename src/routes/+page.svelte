@@ -20,6 +20,14 @@
 	<div class="landing">
 		<img src="/logo.png" alt="FrigoMalin" width="320" height="240" />
 		<p class="tagline">Organisez vos repas à partir de votre stock, faites des courses malignes et ne gaspillez plus.</p>
+		<section class="pitch">
+			<h2>L'appli anti-gaspi de toute la famille</h2>
+			<p>
+				Une idée de recette vous vient en tête ? Chaque membre de la famille voit en un coup d'œil ce qu'il reste
+				dans le frigo, le congélateur et les placards, où qu'il soit.
+			</p>
+			<p><strong>Fini les produits achetés en double</strong> et les aliments oubliés qui finissent à la poubelle.</p>
+		</section>
 		<div class="row center">
 			<a class="btn btn-accent" href="/inscription">Créer un compte</a>
 			<a class="btn" href="/connexion">Se connecter</a>
@@ -135,6 +143,24 @@
 	}
 	.tagline {
 		font-size: 1.1rem;
+	}
+	.pitch {
+		background: var(--primary-soft);
+		border-radius: var(--radius-card);
+		padding: 1rem 1.25rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+	.pitch h2 {
+		margin: 0;
+		color: var(--primary-text);
+	}
+	.pitch p {
+		margin: 0;
+	}
+	.pitch strong {
+		color: var(--accent-text);
 	}
 	.center {
 		justify-content: center;
