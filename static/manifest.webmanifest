@@ -1,7 +1,7 @@
 {
 	"name": "FrigoMalin",
 	"short_name": "FrigoMalin",
-	"description": "Repas de la semaine, stock du frigo et courses anti-gaspi pour tout le foyer",
+	"description": "L'appli anti-gaspi de la famille : chacun sait ce qu'il reste en stock, on n'achète plus en double",
 	"lang": "fr",
 	"start_url": "/",
 	"display": "standalone",

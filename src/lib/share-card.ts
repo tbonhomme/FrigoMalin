@@ -260,7 +260,7 @@ export async function renderShareCard(recipe: ShareRecipe, format: ShareFormat):
 /** Texte d'accompagnement de la publication. */
 export function shareCaption(recipe: ShareRecipe): string {
 	const ings = recipe.ingredients.map((i) => `• ${i.label}`).join('\n');
-	return `${recipe.title} (${recipe.servings} pers.)\n\n${ings}\n\nRecette partagée avec FrigoMalin 🍽️\n#FrigoMalin #antigaspi #recette #faitmaison`;
+	return `${recipe.title} (${recipe.servings} pers.)\n\n${ings}\n\nRecette partagée avec FrigoMalin 🍽️, l'appli anti-gaspi de la famille\n#FrigoMalin #antigaspi #recette #faitmaison`;
 }
 
 export function shareFileName(title: string, format: ShareFormat): string {

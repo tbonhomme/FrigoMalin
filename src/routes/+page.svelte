@@ -5,6 +5,10 @@
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import Megaphone from '@lucide/svelte/icons/megaphone';
+	import X from '@lucide/svelte/icons/x';
+	import { CHANGELOG } from '$lib/changelog';
+	import { changelogSeen } from '$lib/changelog-seen.svelte';
 
 	let { data } = $props();
 	const todayLabel = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -16,6 +20,14 @@
 	<div class="landing">
 		<img src="/logo.png" alt="FrigoMalin" width="320" height="240" />
 		<p class="tagline">Organisez vos repas à partir de votre stock, faites des courses malignes et ne gaspillez plus.</p>
+		<section class="pitch">
+			<h2>L'appli anti-gaspi de toute la famille</h2>
+			<p>
+				Une idée de recette vous vient en tête ? Chaque membre de la famille voit en un coup d'œil ce qu'il reste
+				dans le frigo, le congélateur et les placards, où qu'il soit.
+			</p>
+			<p><strong>Fini les produits achetés en double</strong> et les aliments oubliés qui finissent à la poubelle.</p>
+		</section>
 		<div class="row center">
 			<a class="btn btn-accent" href="/inscription">Créer un compte</a>
 			<a class="btn" href="/connexion">Se connecter</a>
@@ -26,6 +38,7 @@
 			<li><strong>Agenda</strong> midi et soir, partagé par tout le foyer</li>
 			<li><strong>Courses</strong> calculées automatiquement : seulement ce qui manque</li>
 		</ul>
+		<a class="small" href="/nouveautes">Voir les nouveautés de l'appli →</a>
 	</div>
 {:else}
 	<div class="stack">
@@ -33,6 +46,14 @@
 			<h1>Bonjour {data.user?.name} !</h1>
 			<p class="muted today">{todayLabel}</p>
 		</div>
+
+		{#if changelogSeen.hasUnread}
+			<div class="news-banner" role="status">
+				<Megaphone size={20} strokeWidth={1.75} />
+				<a href="/nouveautes"><strong>Nouveau :</strong> {CHANGELOG[0].title}. {CHANGELOG[0].summary}</a>
+				<button class="btn btn-sm btn-ghost" onclick={() => changelogSeen.markAllSeen()} aria-label="Masquer"><X size={16} /></button>
+			</div>
+		{/if}
 
 		<div class="actions">
 			<a class="btn btn-accent" href="/stock/scanner"><ScanBarcode size={18} strokeWidth={2} /> Scanner mes courses</a>
@@ -90,6 +111,23 @@
 {/if}
 
 <style>
+	.news-banner {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 0.6rem 0.6rem 0.6rem 0.9rem;
+		border-radius: var(--radius-card);
+		background: var(--accent-soft);
+		color: var(--accent-text);
+	}
+	.news-banner a {
+		flex: 1;
+		color: inherit;
+		text-decoration: none;
+	}
+	.news-banner a:hover {
+		text-decoration: underline;
+	}
 	.landing {
 		max-width: 560px;
 		margin: 1.5rem auto;
@@ -105,6 +143,24 @@
 	}
 	.tagline {
 		font-size: 1.1rem;
+	}
+	.pitch {
+		background: var(--primary-soft);
+		border-radius: var(--radius-card);
+		padding: 1rem 1.25rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+	.pitch h2 {
+		margin: 0;
+		color: var(--primary-text);
+	}
+	.pitch p {
+		margin: 0;
+	}
+	.pitch strong {
+		color: var(--accent-text);
 	}
 	.center {
 		justify-content: center;
