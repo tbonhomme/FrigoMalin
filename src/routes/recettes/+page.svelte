@@ -111,7 +111,11 @@
 	<div class="grid">
 		{#each list as r (r.id)}
 			<a class="card recipe" href="/recettes/{r.id}">
-				<div class="ph" aria-hidden="true"><ChefHat size={32} strokeWidth={1.5} /></div>
+				{#if r.photo}
+					<img class="ph-img" src={r.photo} alt="" loading="lazy" />
+				{:else}
+					<div class="ph" aria-hidden="true"><ChefHat size={32} strokeWidth={1.5} /></div>
+				{/if}
 				<div class="body">
 					<h3>{r.title}</h3>
 					<div class="row small">
@@ -149,6 +153,12 @@
 	.ph {
 		width: 100%;
 		height: 96px;
+	}
+	.ph-img {
+		width: 100%;
+		height: 140px;
+		object-fit: cover;
+		display: block;
 	}
 	.ph {
 		display: grid;

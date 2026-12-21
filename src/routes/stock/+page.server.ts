@@ -1,4 +1,6 @@
 import { fail } from '@sveltejs/kit';
+import { deletePhoto, ownedPhotoKey } from '$lib/server/photos';
+import { photoSrc } from '$lib/image';
 import { and, asc, eq } from 'drizzle-orm';
 import type { Actions, PageServerLoad } from './$types';
 import { stockItems } from '$lib/server/db/schema';
@@ -24,13 +26,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			zone: r.zone,
 			expiresOn: r.expiresOn,
 			freshness: freshness(r.expiresOn, r.zone),
-			photo: r.photoUrl
+			photo: photoSrc(r.photoKey) ?? r.photoUrl
 		}))
 	};
 };
 
 export const actions: Actions = {
-	ajouter: async ({ request, locals, url }) => {
+	ajouter: async ({ request, locals, url, platform }) => {
 		const { household, db } = requireHousehold(locals, url);
 		const form = await request.formData();
 		const name = str(form, 'name', 120);
@@ -47,8 +49,10 @@ export const actions: Actions = {
 			zone: zoneOf(form.get('zone')),
 			barcode: str(form, 'barcode', 14) || null,
 			photoUrl: remoteUrl.startsWith('https://') ? remoteUrl : null,
+			photoKey: ownedPhotoKey(household.id, 'stock', form.get('photoKey')),
 			expiresOn: isoDateOrNull(form.get('expiresOn'))
 		});
+		await deletePhoto(platform?.env.BUCKET, res.replacedPhoto);
 		return { ok: res.merged ? `Quantité de « ${name} » mise à jour` : `« ${name} » ajouté au stock` };
 	},
 
@@ -87,7 +91,7 @@ export const actions: Actions = {
 		return {};
 	},
 
-	supprimer: async ({ request, locals, url }) => {
+	supprimer: async ({ request, locals, url, platform }) => {
 		const { household, db } = requireHousehold(locals, url);
 		const id = str(await request.formData(), 'id');
 		const item = await db
@@ -97,6 +101,7 @@ export const actions: Actions = {
 			.get();
 		if (!item) return fail(404, { message: 'Article introuvable' });
 		await db.delete(stockItems).where(eq(stockItems.id, id));
+		await deletePhoto(platform?.env.BUCKET, item.photoKey);
 		return { ok: `« ${item.name} » retiré du stock` };
 	}
 };

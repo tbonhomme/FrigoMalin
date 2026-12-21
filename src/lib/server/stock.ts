@@ -10,6 +10,8 @@ export interface NewStock {
 	zone: Zone;
 	barcode?: string | null;
 	photoUrl?: string | null;
+	/** Photo prise par le foyer, rangée dans R2 */
+	photoKey?: string | null;
 	expiresOn?: string | null;
 }
 
@@ -39,11 +41,13 @@ export async function addToStock(db: Database, householdId: string, item: NewSto
 			.set({
 				quantity: round(existing.quantity + item.quantity),
 				photoUrl: existing.photoUrl ?? item.photoUrl ?? null,
+				photoKey: item.photoKey ?? existing.photoKey ?? null,
 				barcode: existing.barcode ?? item.barcode ?? null,
 				updatedAt: new Date()
 			})
 			.where(eq(stockItems.id, existing.id));
-		return { id: existing.id, merged: true };
+		const replacedPhoto = item.photoKey && existing.photoKey && existing.photoKey !== item.photoKey ? existing.photoKey : null;
+		return { id: existing.id, merged: true, replacedPhoto };
 	}
 
 	const id = crypto.randomUUID();
@@ -57,9 +61,10 @@ export async function addToStock(db: Database, householdId: string, item: NewSto
 		zone: item.zone,
 		barcode: item.barcode ?? null,
 		photoUrl: item.photoUrl ?? null,
+		photoKey: item.photoKey ?? null,
 		expiresOn: item.expiresOn ?? null
 	});
-	return { id, merged: false };
+	return { id, merged: false, replacedPhoto: null };
 }
 
 /**

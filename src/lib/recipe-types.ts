@@ -12,6 +12,8 @@ export interface RecipeInput {
 	source?: 'manuel' | 'magazine' | 'ia';
 	/** Catégories : clés de $lib/recipe-tags */
 	tags?: string[];
+	/** Clé de la photo dans R2 (null = pas de photo) */
+	photoKey?: string | null;
 }
 
 export const RECIPE_UNITS = [

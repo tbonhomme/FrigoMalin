@@ -18,20 +18,30 @@
 			"database_name": "frigomalin"
 		}
 	],
+	// Photos des recettes et des produits. Le bucket doit exister AVANT le déploiement :
+	// tableau de bord Cloudflare > R2 > Create bucket « frigomalin-photos ».
+	"r2_buckets": [
+		{
+			"binding": "BUCKET",
+			"bucket_name": "frigomalin-photos"
+		}
+	],
 	"ai": { "binding": "AI" },
 	"vars": {
 		// Modèles Workers AI (modifiables sans toucher au code)
 		"AI_MODEL_VISION": "@cf/google/gemma-4-26b-a4b-it",
 		"AI_MODEL_TEXT": "@cf/google/gemma-4-26b-a4b-it",
+		"AI_MODEL_IMAGE": "@cf/black-forest-labs/flux-1-schnell",
 		"OFF_USER_AGENT": "FrigoMalin/0.1 (application foyer anti-gaspi)"
 	},
-	// Prévisualisations des PR (`wrangler preview`). Pas de base D1 ici pour ne pas
-	// toucher aux données de production : ajouter une base dédiée avec son
-	// database_id pour des prévisualisations utilisables.
+	// Prévisualisations des PR (`wrangler preview`). Ni base D1 ni bucket R2 ici pour
+	// ne pas toucher aux données de production : ajouter des ressources dédiées
+	// pour des prévisualisations utilisables.
 	"previews": {
 		"vars": {
 			"AI_MODEL_VISION": "@cf/google/gemma-4-26b-a4b-it",
 			"AI_MODEL_TEXT": "@cf/google/gemma-4-26b-a4b-it",
+			"AI_MODEL_IMAGE": "@cf/black-forest-labs/flux-1-schnell",
 			"OFF_USER_AGENT": "FrigoMalin/0.1 (application foyer anti-gaspi)"
 		},
 		"ai": { "binding": "AI" }

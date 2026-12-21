@@ -16,19 +16,20 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			steps: recipe.steps.split('\n').filter(Boolean),
 			ingredients: recipe.ingredients.map((i) => ({ name: i.name, quantity: i.quantity, unit: i.unit })),
 			source: recipe.source,
-			tags: parseTagsColumn(recipe.tags)
+			tags: parseTagsColumn(recipe.tags),
+			photoKey: recipe.photoKey
 		}
 	};
 };
 
 export const actions: Actions = {
-	default: async ({ request, locals, url, params }) => {
+	default: async ({ request, locals, url, params, platform }) => {
 		const { household, db } = requireHousehold(locals, url);
 		const input = parseRecipePayload((await request.formData()).get('payload'));
 		if (typeof input === 'string') return fail(400, { message: input });
 		const existing = await getRecipe(db, household.id, params.id);
 		if (!existing) error(404, 'Recette introuvable');
-		await updateRecipe(db, household.id, params.id, input);
+		await updateRecipe(db, household.id, params.id, input, platform?.env.BUCKET);
 		redirect(303, `/recettes/${params.id}`);
 	}
 };
