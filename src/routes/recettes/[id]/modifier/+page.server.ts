@@ -1,6 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { requireHousehold } from '$lib/server/guards';
+import { parseTagsColumn } from '$lib/recipe-tags';
 import { getRecipe, parseRecipePayload, updateRecipe } from '$lib/server/recipes';
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
@@ -14,7 +15,8 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			servings: recipe.servings,
 			steps: recipe.steps.split('\n').filter(Boolean),
 			ingredients: recipe.ingredients.map((i) => ({ name: i.name, quantity: i.quantity, unit: i.unit })),
-			source: recipe.source
+			source: recipe.source,
+			tags: parseTagsColumn(recipe.tags)
 		}
 	};
 };

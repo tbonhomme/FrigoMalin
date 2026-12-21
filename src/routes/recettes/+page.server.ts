@@ -2,6 +2,7 @@ import { desc, eq } from 'drizzle-orm';
 import type { PageServerLoad } from './$types';
 import { recipeIngredients, recipes } from '$lib/server/db/schema';
 import { requireHousehold } from '$lib/server/guards';
+import { parseTagsColumn } from '$lib/recipe-tags';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const { household, db } = requireHousehold(locals, url);
@@ -25,6 +26,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			title: r.title,
 			servings: r.servings,
 			source: r.source,
+			tags: parseTagsColumn(r.tags),
 			ingredientKeys: byRecipe.get(r.id) ?? []
 		}))
 	};

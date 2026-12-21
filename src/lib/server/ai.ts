@@ -4,6 +4,8 @@
  * AI_MODEL_VISION et AI_MODEL_TEXT) car le catalogue évolue souvent.
  */
 
+import { normalizeTags, TAG_KEYS } from '$lib/recipe-tags';
+
 export interface AiIngredient {
 	name: string;
 	quantity: number | null;
@@ -15,6 +17,7 @@ export interface AiRecipe {
 	servings: number;
 	ingredients: AiIngredient[];
 	steps: string[];
+	tags: string[];
 }
 
 /**
@@ -25,7 +28,9 @@ export interface AiRecipe {
 const DEFAULT_VISION_MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 const DEFAULT_TEXT_MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash'];
 
-const RECIPE_SHAPE = `{"title": string, "servings": number, "ingredients": [{"name": string, "quantity": number | null, "unit": "g" | "kg" | "ml" | "cl" | "l" | "piece" | "c.s." | "c.c."}], "steps": [string]}`;
+const RECIPE_SHAPE = `{"title": string, "servings": number, "ingredients": [{"name": string, "quantity": number | null, "unit": "g" | "kg" | "ml" | "cl" | "l" | "piece" | "c.s." | "c.c."}], "steps": [string], "tags": [string]}`;
+
+const TAGS_RULE = `Pour "tags", choisis toutes les catégories qui s'appliquent parmi : ${TAG_KEYS.join(', ')}. Mets toujours "sale" ou "sucre", et le type de plat (apero, entree, plat, dessert…).`;
 
 type Env = App.Platform['env'];
 
@@ -109,7 +114,8 @@ function sanitizeRecipe(r: Partial<AiRecipe> | undefined): AiRecipe | null {
 		steps: (Array.isArray(r.steps) ? r.steps : [])
 			.map((s) => String(s).trim())
 			.filter(Boolean)
-			.slice(0, 40)
+			.slice(0, 40),
+		tags: normalizeTags(r.tags)
 	};
 }
 
@@ -123,7 +129,7 @@ export async function extractRecipeFromImage(env: Env, bytes: Uint8Array, mime: 
 	const text = await runChat(env, modelList(env.AI_MODEL_VISION, DEFAULT_VISION_MODELS), [
 		{
 			role: 'system',
-			content: `Tu es un assistant culinaire. Tu lis des pages de magazines de cuisine en français et tu en extrais la recette. Réponds UNIQUEMENT avec un objet JSON de la forme ${RECIPE_SHAPE}. Recopie fidèlement les quantités ; mets null si elle est absente (« sel, poivre »). Une étape par élément de "steps", sans numéro.`
+			content: `Tu es un assistant culinaire. Tu lis des pages de magazines de cuisine en français et tu en extrais la recette. Réponds UNIQUEMENT avec un objet JSON de la forme ${RECIPE_SHAPE}. Recopie fidèlement les quantités ; mets null si elle est absente (« sel, poivre »). Une étape par élément de "steps", sans numéro. ${TAGS_RULE}`
 		},
 		{
 			role: 'user',
@@ -154,7 +160,7 @@ export async function generateRecipesFromStock(
 		[
 			{
 				role: 'system',
-				content: `Tu es un chef anti-gaspillage. Propose des recettes familiales en français qui utilisent en priorité les ingrédients disponibles, surtout ceux à consommer vite. Tu peux supposer présents sel, poivre, huile et eau. Réponds UNIQUEMENT avec un objet JSON {"recipes": [${RECIPE_SHAPE}]}.`
+				content: `Tu es un chef anti-gaspillage. Propose des recettes familiales en français qui utilisent en priorité les ingrédients disponibles, surtout ceux à consommer vite. Tu peux supposer présents sel, poivre, huile et eau. Réponds UNIQUEMENT avec un objet JSON {"recipes": [${RECIPE_SHAPE}]}. ${TAGS_RULE}`
 			},
 			{
 				role: 'user',

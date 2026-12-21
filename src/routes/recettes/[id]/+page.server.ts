@@ -9,6 +9,7 @@ import { addMissingToShopping } from '$lib/server/shopping';
 import { isoDateOrNull } from '$lib/server/forms';
 import { computeMissing } from '$lib/units';
 import { toISODate } from '$lib/dates';
+import { parseTagsColumn } from '$lib/recipe-tags';
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const { household, db } = requireHousehold(locals, url);
@@ -34,6 +35,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			title: recipe.title,
 			servings: recipe.servings,
 			source: recipe.source,
+			tags: parseTagsColumn(recipe.tags),
 			steps: recipe.steps.split('\n').filter(Boolean),
 			ingredients: recipe.ingredients.map((i) => ({
 				name: i.name,
