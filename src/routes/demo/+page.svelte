@@ -21,7 +21,7 @@
 	<form method="POST" action="?/entrer" onsubmit={() => (pending = true)}>
 		<button class="btn btn-accent" disabled={pending}>{pending ? 'Préparation de la démo…' : 'Entrer dans la démo'}</button>
 	</form>
-	<p class="small muted">Déjà convaincu ? <a href="/inscription">Créer mon compte gratuit</a></p>
+	<p class="small muted">Déjà convaincu ? <a href="/inscription">Demander un accès</a></p>
 </div>
 
 <style>

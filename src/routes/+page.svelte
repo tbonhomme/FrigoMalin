@@ -29,7 +29,7 @@
 			<p><strong>Fini les produits achetés en double</strong> et les aliments oubliés qui finissent à la poubelle.</p>
 		</section>
 		<div class="row center">
-			<a class="btn btn-accent" href="/inscription">Créer un compte</a>
+			<a class="btn btn-accent" href="/inscription">Demander un accès</a>
 			<a class="btn" href="/connexion">Se connecter</a>
 		</div>
 		<form method="POST" action="/demo?/entrer" class="row center">

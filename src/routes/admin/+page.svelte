@@ -53,7 +53,7 @@
 	<section class="card stack">
 		<h2>Invitations</h2>
 		{#if data.household?.demoExpiresAt}
-			<p class="muted small">Les invitations sont désactivées dans la démo. Créez votre compte pour inviter votre famille.</p>
+			<p class="muted small">Les invitations sont désactivées dans la démo. Demandez un accès pour inviter votre famille.</p>
 		{:else}
 			<form method="POST" action="?/inviter" class="row" use:enhance>
 				<select name="role" aria-label="Rôle de la personne invitée" style="max-width: 220px">

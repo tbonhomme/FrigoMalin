@@ -37,7 +37,11 @@ export const CHANGELOG: ChangelogEntry[] = [
 				href: '/demo'
 			},
 			{ kind: 'nouveau', text: 'Chaque visiteur a sa propre démo, effacée automatiquement au bout de 24 heures.' },
-			{ kind: 'nouveau', text: 'Bouton « Créer mon vrai compte » pour passer de la démo à son propre foyer.' }
+			{
+				kind: 'amelioration',
+				text: "Inscription sur demande : écrivez à contact@thomasbonhomme.tech pour recevoir votre code d'accès. Les invitations familiales restent libres.",
+				href: '/inscription'
+			}
 		]
 	},
 	{

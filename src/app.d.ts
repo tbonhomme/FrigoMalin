@@ -27,6 +27,8 @@ declare global {
 				AI_MODEL_TEXT?: string;
 				AI_MODEL_IMAGE?: string;
 				OFF_USER_AGENT?: string;
+				/** Code d'accès à l'inscription (secret Cloudflare) ; absent = inscription fermée */
+				SIGNUP_CODE?: string;
 			};
 			ctx: ExecutionContext;
 			caches: CacheStorage & { default: Cache };

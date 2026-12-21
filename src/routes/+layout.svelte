@@ -75,7 +75,7 @@
 		{#if data.household?.demoExpiresAt}
 			<form class="demo-banner" method="POST" action="/demo?/quitter">
 				<span><strong>Mode démo</strong> : données fictives, effacées automatiquement sous 24 h.</span>
-				<button class="btn btn-sm btn-accent">Créer mon vrai compte</button>
+				<button class="btn btn-sm btn-accent">Demander un accès</button>
 			</form>
 		{/if}
 		{@render children()}

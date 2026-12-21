@@ -13,6 +13,7 @@ import { AiError } from './ai';
 import { addDays, toISODate } from '$lib/dates';
 import { nameKey } from '$lib/units';
 import type { RecipeInput } from '$lib/recipe-types';
+import { ACCESS_EMAIL } from '$lib/access';
 
 /** Domaine réservé (.invalid ne peut recevoir aucun e-mail) */
 export const DEMO_EMAIL_DOMAIN = '@demo.frigomalin.invalid';
@@ -85,7 +86,7 @@ export async function createDemo(db: Database, bucket: Bucket, now = new Date())
 	return { userId, householdId };
 }
 
-/** Efface tout de suite la démo du visiteur (bouton « Créer mon vrai compte »). */
+/** Efface tout de suite la démo du visiteur (bouton « Demander un accès »). */
 export async function deleteDemo(db: Database, bucket: Bucket, householdId: string, userId: string) {
 	const h = await db.select({ demo: households.demoExpiresAt }).from(households).where(eq(households.id, householdId)).get();
 	if (!h?.demo) return;
@@ -100,7 +101,7 @@ export async function assertDemoAiAllowed(db: Database, household: App.Locals['h
 	const used = await db.select({ n: count() }).from(aiUsage).where(eq(aiUsage.householdId, household.id)).get();
 	if ((used?.n ?? 0) >= DEMO_AI_LIMIT)
 		throw new AiError(
-			`La démo est limitée à ${DEMO_AI_LIMIT} utilisations de l'IA. Créez votre compte gratuit pour continuer`
+			`La démo est limitée à ${DEMO_AI_LIMIT} utilisations de l'IA. Demandez un accès à ${ACCESS_EMAIL} pour continuer`
 		);
 }
 
