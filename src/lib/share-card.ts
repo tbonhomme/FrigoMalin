@@ -82,7 +82,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 /** Dessine le visuel et le renvoie sous forme d'image PNG. */
-export async function renderShareCard(recipe: ShareRecipe, format: ShareFormat, siteUrl: string): Promise<Blob> {
+export async function renderShareCard(recipe: ShareRecipe, format: ShareFormat): Promise<Blob> {
 	await loadFonts();
 	const { width: W, height: H } = SHARE_FORMATS[format];
 	const canvas = document.createElement('canvas');
@@ -229,7 +229,7 @@ export async function renderShareCard(recipe: ShareRecipe, format: ShareFormat, 
 		}
 	}
 
-	// Pied : logo + adresse de l'appli
+	// Pied : icône et nom de l'appli
 	const fy = cardBottom + 28;
 	const icon = await loadImage('/icon-192.png');
 	let tx = M;
@@ -251,15 +251,6 @@ export async function renderShareCard(recipe: ShareRecipe, format: ShareFormat, 
 	ctx.fillStyle = C.muted;
 	ctx.font = `400 26px ${BODY}`;
 	ctx.fillText('Cuisinez ce que vous avez, gaspillez moins.', tx, fy + 98);
-
-	const host = siteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
-	if (host) {
-		ctx.font = `600 26px ${BODY}`;
-		ctx.fillStyle = C.primary;
-		ctx.textAlign = 'right';
-		ctx.fillText(host, W - M, fy + 58);
-		ctx.textAlign = 'left';
-	}
 
 	return new Promise((resolve, reject) =>
 		canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Image impossible à générer'))), 'image/png')

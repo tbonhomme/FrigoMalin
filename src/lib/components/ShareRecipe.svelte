@@ -26,7 +26,7 @@
 		busy = true;
 		message = null;
 		try {
-			const b = await renderShareCard(recipe, format, location.origin);
+			const b = await renderShareCard(recipe, format);
 			if (previewUrl) URL.revokeObjectURL(previewUrl);
 			blob = b;
 			previewUrl = URL.createObjectURL(b);
