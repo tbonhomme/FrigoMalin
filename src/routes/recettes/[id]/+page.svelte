@@ -5,6 +5,7 @@
 	import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
 	import Check from '@lucide/svelte/icons/check';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import ShareRecipe from '$lib/components/ShareRecipe.svelte';
 
 	let { data, form } = $props();
 	const r = $derived(data.recipe);
@@ -16,6 +17,13 @@
 	const factor = $derived(servings > 0 ? servings / r.servings : 1);
 	const missingCount = $derived(r.ingredients.filter((i) => !i.inStock).length);
 	let confirmDelete = $state(false);
+
+	const shareData = $derived({
+		title: r.title,
+		servings: servings || r.servings,
+		steps: r.steps,
+		ingredients: r.ingredients.map((i) => ({ label: [i.quantity != null ? formatQuantity(round(i.quantity * factor), i.unit) : '', i.name].filter(Boolean).join(' ') }))
+	});
 </script>
 
 <svelte:head><title>{r.title} · FrigoMalin</title></svelte:head>
@@ -24,7 +32,10 @@
 	<a class="small" href="/recettes">← Carnet de recettes</a>
 	<div class="spread">
 		<h1>{r.title}</h1>
-		<a class="btn btn-sm" href="/recettes/{r.id}/modifier">Modifier</a>
+		<div class="row">
+			<ShareRecipe recipe={shareData} />
+			<a class="btn btn-sm" href="/recettes/{r.id}/modifier">Modifier</a>
+		</div>
 	</div>
 
 	{#if form?.ok}<p class="alert alert-ok" role="status">{form.ok}</p>{/if}
