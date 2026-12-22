@@ -43,6 +43,8 @@ export const households = sqliteTable('households', {
 	/** Foyer de démonstration : effacé automatiquement après cette date */
 	demoExpiresAt: integer('demo_expires_at', { mode: 'timestamp_ms' }),
 	/** Fermeture annoncée par le propriétaire de l'appli : message affiché au foyer et date prévue */
+	/** Crédits IA quotidiens de la famille, en neurones (null = réglage général, 0 = IA coupée) */
+	aiDailyLimit: integer('ai_daily_limit'),
 	/** Famille inscrite en attente de validation par le superutilisateur (null = validée) */
 	pendingSince: integer('pending_since', { mode: 'timestamp_ms' }),
 	closureMessage: text('closure_message'),
@@ -144,6 +146,13 @@ export const productCache = sqliteTable('product_cache', {
 	unit: text('unit'),
 	imageUrl: text('image_url'),
 	fetchedAt: integer('fetched_at', { mode: 'timestamp_ms' }).notNull()
+});
+
+/** Réglages généraux de l'appli, modifiables par le superutilisateur */
+export const appSettings = sqliteTable('app_settings', {
+	key: text('key').primaryKey(),
+	value: text('value').notNull(),
+	updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull().default(now)
 });
 
 /** Notifications de la cloche : un membre a ajouté un article (stock ou courses) */

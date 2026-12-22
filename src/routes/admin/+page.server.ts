@@ -18,6 +18,7 @@ import { isOwner, requireAdmin } from '$lib/server/guards';
 import { randomToken } from '$lib/server/auth';
 import { loadAiUsage } from '$lib/server/ai-usage';
 import { familyInviteMailto } from '$lib/access';
+import { familyAiQuota } from '$lib/server/ai-quota';
 
 const INVITE_DAYS = 7;
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -26,7 +27,7 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 	const { household, db } = requireAdmin(locals, url);
 	const hid = household.id;
 
-	const [members, invitations, stats, aiUsage] = await Promise.all([
+	const [members, invitations, stats, aiUsage, aiQuota] = await Promise.all([
 		db
 			.select({ id: users.id, name: users.name, email: users.email, role: memberships.role, since: memberships.createdAt })
 			.from(memberships)
@@ -51,7 +52,9 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 			db.select({ n: count() }).from(shoppingItems).where(eq(shoppingItems.householdId, hid)),
 			db.select({ n: count() }).from(productCache)
 		]),
-		household.demoExpiresAt ? null : loadAiUsage(db, hid)
+		// consommation de tout le compte Cloudflare : réservée au superutilisateur
+		household.demoExpiresAt || !isOwner(locals, platform?.env) ? null : loadAiUsage(db, hid),
+		household.demoExpiresAt ? null : familyAiQuota(db, hid, platform?.env)
 	]);
 
 	return {
@@ -72,6 +75,7 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 			productCache: stats[4][0].n
 		},
 		aiUsage,
+		aiQuota,
 		models: {
 			vision: platform?.env.AI_MODEL_VISION ?? '(défaut)',
 			text: platform?.env.AI_MODEL_TEXT ?? '(défaut)',

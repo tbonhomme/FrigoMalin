@@ -5,7 +5,7 @@ import { SLOTS, stockItems, type Slot } from '$lib/server/db/schema';
 import { requireHousehold } from '$lib/server/guards';
 import { friendlyAiError, generateRecipesFromStock } from '$lib/server/ai';
 import { aiUsageRecorder } from '$lib/server/ai-usage';
-import { assertDemoAiAllowed } from '$lib/server/demo';
+import { assertAiAllowed } from '$lib/server/ai-quota';
 import { createRecipe, parseRecipePayload } from '$lib/server/recipes';
 import { planMeal } from '$lib/server/meals';
 import { isoDateOrNull, str } from '$lib/server/forms';
@@ -43,7 +43,7 @@ export const actions: Actions = {
 		const stock = await loadStock(db, household.id);
 		if (!stock.length) return fail(400, { wishes, message: "Votre stock est vide : ajoutez d'abord quelques articles." });
 		try {
-			await assertDemoAiAllowed(db, household);
+			await assertAiAllowed(db, household, platform?.env);
 			const ideas = await generateRecipesFromStock(
 				platform!.env,
 				stock.slice(0, 150),

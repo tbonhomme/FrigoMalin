@@ -5,6 +5,7 @@
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import Check from '@lucide/svelte/icons/check';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import X from '@lucide/svelte/icons/x';
 	import { formatClosureDate } from '$lib/closure';
 
@@ -38,6 +39,22 @@
 	{#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
 	{#if form?.ok}<p class="alert alert-ok" role="status">{form.ok}</p>{/if}
 
+	<section class="card stack">
+		<h2 class="row"><Sparkles size={20} /> Crédits IA</h2>
+		<p class="small muted">
+			Le compte Cloudflare offre 10 000 crédits (neurones) par jour pour toutes les familles. Une numérisation ≈ 35, une image ≈ 70,
+			des idées ≈ 40. Quand une famille a utilisé ses crédits du jour, l'IA se met en pause pour elle jusqu'à la nuit, le
+			reste de l'appli continue. Votre famille n'a pas de limite.
+		</p>
+		<form method="POST" action="?/creditsDefaut" use:enhance class="row credits">
+			<label>
+				Par famille et par jour
+				<input name="limit" type="number" min="0" step="50" value={data.aiDefault} required />
+			</label>
+			<button class="btn btn-primary">Enregistrer</button>
+		</form>
+	</section>
+
 	<div class="row filters" role="radiogroup" aria-label="Filtre">
 		<button type="button" role="radio" aria-checked={filter === 'toutes'} class="btn btn-sm" class:btn-primary={filter === 'toutes'} onclick={() => (filter = 'toutes')}>
 			Toutes ({data.families.length})
@@ -67,6 +84,25 @@
 			<p class="small muted">
 				Créé le {fmt(f.createdAt)} · dernière connexion : {fmt(f.lastSeen)} · {f.members.length} membre{f.members.length > 1 ? 's' : ''}
 			</p>
+			<form method="POST" action="?/credits" use:enhance class="row credits small">
+				<input type="hidden" name="id" value={f.id} />
+				<span>
+					IA aujourd'hui : <strong>{f.aiUsed.toLocaleString('fr-FR')}</strong>
+					{#if f.mine}(illimitée){:else}/ {(f.aiLimit ?? data.aiDefault).toLocaleString('fr-FR')}{/if}
+				</span>
+				{#if !f.mine}
+					<input
+						name="limit"
+						type="number"
+						min="0"
+						step="50"
+						value={f.aiLimit ?? ''}
+						placeholder="défaut ({data.aiDefault})"
+						aria-label="Crédits IA par jour de {f.name}"
+					/>
+					<button class="btn btn-sm">OK</button>
+				{/if}
+			</form>
 			<ul class="members small">
 				{#each f.members as m (m.email)}
 					<li>{m.name} <span class="muted">{m.email}</span>{#if m.role === 'admin'} <span class="badge badge-neutral">admin</span>{/if}</li>
@@ -184,6 +220,14 @@
 	.actions {
 		flex-wrap: wrap;
 		gap: 0.5rem;
+	}
+	.credits {
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 0.5rem;
+	}
+	.credits input[type='number'] {
+		width: 9rem;
 	}
 	.filters {
 		gap: 0.5rem;

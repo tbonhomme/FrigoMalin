@@ -4,7 +4,7 @@ import { requireHousehold } from '$lib/server/guards';
 import { getRecipe } from '$lib/server/recipes';
 import { friendlyAiError, generateRecipeImage } from '$lib/server/ai';
 import { aiUsageRecorder } from '$lib/server/ai-usage';
-import { assertDemoAiAllowed } from '$lib/server/demo';
+import { assertAiAllowed } from '$lib/server/ai-quota';
 import { photoMeta, requireBucket, shareImageKey } from '$lib/server/photos';
 import { photoSrc } from '$lib/image';
 
@@ -39,7 +39,7 @@ export const POST: RequestHandler = async ({ request, locals, platform, params }
 	}
 
 	try {
-		await assertDemoAiAllowed(db, household);
+		await assertAiAllowed(db, household, platform?.env);
 		const jpeg = await generateRecipeImage(
 			env,
 			recipe.title,
