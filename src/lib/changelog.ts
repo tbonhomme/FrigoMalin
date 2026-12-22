@@ -40,7 +40,8 @@ export const CHANGELOG: ChangelogEntry[] = [
 				kind: 'nouveau',
 				text: 'Admin › Membres : la clé envoie à un membre un lien pour choisir un nouveau mot de passe (valable 24 h, une seule fois), par e-mail depuis votre messagerie ou en copiant le lien.',
 				href: '/admin'
-			}
+			},
+			{ kind: 'nouveau', text: 'Le superutilisateur, qui n’a personne au-dessus de lui, utilise un code de secours gardé en lieu sûr.' }
 		]
 	},
 	{

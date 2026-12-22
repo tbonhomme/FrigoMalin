@@ -115,6 +115,20 @@ export async function findValidReset(db: Database, token: string) {
 	);
 }
 
+/** Comparaison en temps constant (code de secours) */
+export function sameSecret(a: string, b: string): boolean {
+	const x = new TextEncoder().encode(a);
+	const y = new TextEncoder().encode(b);
+	let diff = x.length ^ y.length;
+	for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+	return diff === 0;
+}
+
+/** Code de secours du superutilisateur : actif seulement s'il fait au moins 16 caractères */
+export function recoveryCodeMatches(code: string, secret: string | undefined): boolean {
+	return !!secret && secret.length >= 16 && !!code && sameSecret(code.trim(), secret.trim());
+}
+
 /** Nouveau mot de passe : le lien est consommé et toutes les sessions du compte sont fermées. */
 export async function applyReset(db: Database, resetId: string, userId: string, password: string) {
 	await db.batch([

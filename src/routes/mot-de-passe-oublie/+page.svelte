@@ -31,6 +31,13 @@
 				E-mail du compte
 				<input name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required value={form?.email ?? ''} />
 			</label>
+			<details class="small" open={form?.recovery}>
+				<summary>Superutilisateur : j'ai un code de secours</summary>
+				<label class="code">
+					Code de secours
+					<input name="code" type="password" autocomplete="off" />
+				</label>
+			</details>
 			<button class="btn btn-primary" disabled={busy}>Demander un nouveau mot de passe</button>
 		</form>
 		<p class="muted small"><a href="/connexion">Retour à la connexion</a></p>
