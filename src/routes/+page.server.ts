@@ -1,10 +1,11 @@
 import { redirect } from '@sveltejs/kit';
-import { and, eq, count, asc } from 'drizzle-orm';
+import { and, eq, count, asc, isNotNull } from 'drizzle-orm';
 import type { PageServerLoad } from './$types';
-import { mealPlans, recipes, shoppingItems, stockItems } from '$lib/server/db/schema';
+import { households, mealPlans, recipes, shoppingItems, stockItems } from '$lib/server/db/schema';
+import { isOwner } from '$lib/server/guards';
 import { freshness, toISODate } from '$lib/dates';
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, platform }) => {
 	if (!locals.user) return { landing: true as const };
 	if (!locals.household) redirect(303, '/foyer');
 	const db = locals.db;
@@ -36,6 +37,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return {
 		landing: false as const,
 		isAdmin: locals.household.role === 'admin',
+		// superutilisateur : familles inscrites qui attendent sa validation
+		pendingFamilies: isOwner(locals, platform?.env)
+			? ((await db.select({ n: count() }).from(households).where(isNotNull(households.pendingSince)).get())?.n ?? 0)
+			: 0,
 		total: stock.length,
 		recipes: recipeCount?.n ?? 0,
 		zones,

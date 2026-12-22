@@ -21,7 +21,8 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 				createdAt: households.createdAt,
 				closureAt: households.closureAt,
 				closureNoticeAt: households.closureNoticeAt,
-				closureMessage: households.closureMessage
+				closureMessage: households.closureMessage,
+				pendingSince: households.pendingSince
 			})
 			.from(households)
 			.where(isNull(households.demoExpiresAt))
@@ -44,7 +45,8 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 	return {
 		closureDays: CLOSURE_DAYS,
 		defaultMessage: DEFAULT_CLOSURE_MESSAGE,
-		families: list.map((h) => {
+		// familles à valider en premier
+		families: [...list.filter((h) => h.pendingSince), ...list.filter((h) => !h.pendingSince)].map((h) => {
 			const m = members.filter((x) => x.householdId === h.id);
 			return {
 				id: h.id,
@@ -57,6 +59,7 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 				closureNoticeAt: h.closureNoticeAt?.toISOString() ?? null,
 				closureMessage: h.closureMessage,
 				due: !!h.closureAt && h.closureAt.getTime() <= now,
+				pendingSince: h.pendingSince?.toISOString() ?? null,
 				mailto: h.closureAt
 					? closureMailto(
 							m.map((x) => x.email),
@@ -83,6 +86,24 @@ async function target(db: App.Locals['db'], userId: string, id: string) {
 }
 
 export const actions: Actions = {
+	valider: async ({ request, locals, url, platform }) => {
+		const { user, db } = requireOwner(locals, platform?.env, url);
+		const id = String((await request.formData()).get('id') ?? '');
+		const t = await target(db, user.id, id);
+		if (t.error) return t.error;
+		if (!t.h.pendingSince) return fail(400, { message: 'Cette famille est déjà validée' });
+		await db.update(households).set({ pendingSince: null }).where(eq(households.id, id));
+		return { ok: `« ${t.h.name} » est validée : la famille a maintenant accès à l'appli.` };
+	},
+	refuser: async ({ request, locals, url, platform }) => {
+		const { user, db } = requireOwner(locals, platform?.env, url);
+		const id = String((await request.formData()).get('id') ?? '');
+		const t = await target(db, user.id, id);
+		if (t.error) return t.error;
+		if (!t.h.pendingSince) return fail(400, { message: 'Une famille validée se ferme avec un préavis' });
+		const { deletedAccounts } = await deleteHousehold(db, platform?.env.BUCKET, id);
+		return { ok: `Inscription de « ${t.h.name} » refusée : famille et ${deletedAccounts} compte${deletedAccounts > 1 ? 's' : ''} supprimés.` };
+	},
 	prevenir: async ({ request, locals, url, platform }) => {
 		const { user, db } = requireOwner(locals, platform?.env, url);
 		const form = await request.formData();

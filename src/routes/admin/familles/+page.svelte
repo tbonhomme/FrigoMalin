@@ -4,13 +4,22 @@
 	import BellRing from '@lucide/svelte/icons/bell-ring';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import Undo2 from '@lucide/svelte/icons/undo-2';
+	import Check from '@lucide/svelte/icons/check';
+	import X from '@lucide/svelte/icons/x';
 	import { formatClosureDate } from '$lib/closure';
 
 	let { data, form } = $props();
 
-	let filter = $state<'toutes' | 'prevenues'>('toutes');
-	const shown = $derived(filter === 'prevenues' ? data.families.filter((f) => f.closureAt) : data.families);
+	let filter = $state<'toutes' | 'attente' | 'prevenues'>('toutes');
+	const shown = $derived(
+		filter === 'prevenues'
+			? data.families.filter((f) => f.closureAt)
+			: filter === 'attente'
+				? data.families.filter((f) => f.pendingSince)
+				: data.families
+	);
 	const notified = $derived(data.families.filter((f) => f.closureAt).length);
+	const pending = $derived(data.families.filter((f) => f.pendingSince).length);
 
 	const fmt = (iso: string | null) =>
 		iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : 'jamais';
@@ -23,7 +32,7 @@
 	<h1>Toutes les familles</h1>
 	<p class="muted">
 		{data.families.length} foyer{data.families.length > 1 ? 's' : ''} inscrit{data.families.length > 1 ? 's' : ''} (hors démo).
-		Pour fermer un foyer : <strong>prévenez-le</strong> (message dans son appli et e-mail préparé), attendez le délai, puis
+		Les nouvelles familles attendent votre <strong>validation</strong>. Pour fermer un foyer : <strong>prévenez-le</strong> (message dans son appli et e-mail préparé), attendez le délai, puis
 		supprimez-le. Seuls le nom, les membres et les dates sont affichés, jamais le contenu des foyers.
 	</p>
 	{#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
@@ -33,17 +42,22 @@
 		<button type="button" role="radio" aria-checked={filter === 'toutes'} class="btn btn-sm" class:btn-primary={filter === 'toutes'} onclick={() => (filter = 'toutes')}>
 			Toutes ({data.families.length})
 		</button>
+		<button type="button" role="radio" aria-checked={filter === 'attente'} class="btn btn-sm" class:btn-primary={filter === 'attente'} onclick={() => (filter = 'attente')}>
+			À valider ({pending})
+		</button>
 		<button type="button" role="radio" aria-checked={filter === 'prevenues'} class="btn btn-sm" class:btn-primary={filter === 'prevenues'} onclick={() => (filter = 'prevenues')}>
 			Prévenues ({notified})
 		</button>
 	</div>
 
 	{#each shown as f (f.id)}
-		<section class="card stack family" class:closing={f.closureAt}>
+		<section class="card stack family" class:closing={f.closureAt} class:pending={f.pendingSince}>
 			<div class="spread">
 				<h2>{f.name}</h2>
 				{#if f.mine}
 					<span class="badge badge-neutral">votre foyer</span>
+				{:else if f.pendingSince}
+					<span class="badge badge-accent">à valider</span>
 				{:else if f.due}
 					<span class="badge badge-due">délai écoulé</span>
 				{:else if f.closureAt}
@@ -59,7 +73,22 @@
 				{/each}
 			</ul>
 
-			{#if !f.mine}
+			{#if !f.mine && f.pendingSince}
+				<div class="row actions">
+					<form method="POST" action="?/valider" use:enhance>
+						<input type="hidden" name="id" value={f.id} />
+						<button class="btn btn-primary"><Check size={16} /> Valider l'inscription</button>
+					</form>
+					<details>
+						<summary class="btn btn-danger"><X size={16} /> Refuser…</summary>
+						<form method="POST" action="?/refuser" use:enhance class="stack inner">
+							<input type="hidden" name="id" value={f.id} />
+							<p class="small">Supprime la famille et les comptes de ses membres. La famille n'est pas prévenue.</p>
+							<button class="btn btn-danger">Refuser et supprimer</button>
+						</form>
+					</details>
+				</div>
+			{:else if !f.mine}
 				{#if !f.closureAt}
 					<details>
 						<summary class="btn btn-sm"><BellRing size={16} /> Prévenir de la fermeture</summary>
@@ -119,6 +148,9 @@
 </div>
 
 <style>
+	.family.pending {
+		border-left: 4px solid var(--accent);
+	}
 	.family.closing {
 		border-left: 4px solid var(--status-soon);
 	}

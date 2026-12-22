@@ -1,0 +1,1 @@
+ALTER TABLE `households` ADD `pending_since` integer;

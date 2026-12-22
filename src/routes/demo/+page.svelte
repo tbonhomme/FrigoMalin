@@ -25,7 +25,7 @@
 		<p>Ou depuis la page <a href="/connexion">Connexion</a>, avec :</p>
 		<p>Identifiant <code>{data.login}</code> · Mot de passe <code>{data.password}</code></p>
 	</div>
-	<p class="small muted">Déjà convaincu ? <a href="/inscription">Demander un accès</a></p>
+	<p class="small muted">Déjà convaincu ? <a href="/inscription">Créer sa famille gratuitement</a></p>
 </div>
 
 <style>

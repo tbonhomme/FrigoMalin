@@ -107,6 +107,7 @@ export async function loadSession(db: Database, token: string) {
 				themeAccent: households.themeAccent,
 				demoExpiresAt: households.demoExpiresAt,
 				closureAt: households.closureAt,
+				pendingSince: households.pendingSince,
 				closureMessage: households.closureMessage
 			})
 			.from(memberships)
@@ -122,6 +123,7 @@ export async function loadSession(db: Database, token: string) {
 					themeAccent: m.themeAccent,
 					demoExpiresAt: m.demoExpiresAt?.toISOString() ?? null,
 					closureAt: m.closureAt?.toISOString() ?? null,
+					pendingSince: m.pendingSince?.toISOString() ?? null,
 					closureMessage: m.closureMessage
 				}
 			: null;

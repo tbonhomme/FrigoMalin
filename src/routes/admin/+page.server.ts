@@ -17,6 +17,7 @@ import {
 import { isOwner, requireAdmin } from '$lib/server/guards';
 import { randomToken } from '$lib/server/auth';
 import { loadAiUsage } from '$lib/server/ai-usage';
+import { familyInviteMailto } from '$lib/access';
 
 const INVITE_DAYS = 7;
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -96,16 +97,29 @@ export const actions: Actions = {
 	inviter: async ({ request, locals, url }) => {
 		const { household, user, db } = requireAdmin(locals, url);
 		if (household.demoExpiresAt) return fail(403, { message: 'Les invitations sont désactivées dans la démo' });
-		const role = String((await request.formData()).get('role') ?? 'member') as Role;
+		const form = await request.formData();
+		const role = String(form.get('role') ?? 'member') as Role;
 		if (!ROLES.includes(role)) return fail(400, { message: 'Rôle inconnu' });
+		// Invitation par e-mail : la messagerie du chef de famille s'ouvre avec le lien du foyer
+		const email = String(form.get('email') ?? '').trim();
+		const firstName = String(form.get('firstName') ?? '').trim().slice(0, 60);
+		if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(400, { message: 'E-mail invalide' });
+		const token = randomToken(24);
 		await db.insert(householdInvitations).values({
 			id: crypto.randomUUID(),
 			householdId: household.id,
-			token: randomToken(24),
+			token,
 			role,
 			createdBy: user.id,
 			expiresAt: new Date(Date.now() + INVITE_DAYS * 86_400_000)
 		});
+		if (email) {
+			const link = `${url.origin}/invitation/${token}`;
+			return {
+				ok: `E-mail d'invitation préparé pour ${email} dans votre messagerie.`,
+				mailto: familyInviteMailto(link, email, household.name, firstName, user.name)
+			};
+		}
 		return { ok: 'Invitation créée : copiez le lien et envoyez-le.' };
 	},
 	revoquer: async ({ request, locals, url }) => {

@@ -6,9 +6,10 @@
 	import Euro from '@lucide/svelte/icons/euro';
 	import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
-	import Refrigerator from '@lucide/svelte/icons/refrigerator';
-	import BookOpen from '@lucide/svelte/icons/book-open';
+	import Apple from '@lucide/svelte/icons/apple';
+	import ChefHat from '@lucide/svelte/icons/chef-hat';
 	import Shield from '@lucide/svelte/icons/shield';
+	import Crown from '@lucide/svelte/icons/crown';
 	import Megaphone from '@lucide/svelte/icons/megaphone';
 	import X from '@lucide/svelte/icons/x';
 	import { CHANGELOG } from '$lib/changelog';
@@ -16,6 +17,15 @@
 	import { page } from '$app/state';
 
 	let { data } = $props();
+
+	// Présentation de l'accueil, dans le style des tuiles
+	const FEATURES = [
+		{ icon: Apple, color: '--tile-green', title: 'Suivre les aliments', info: 'disponibles' },
+		{ icon: ScanBarcode, color: '--tile-orange', title: 'Ajouter des produits', info: 'par code-barres' },
+		{ icon: ChefHat, color: '--tile-red', title: 'Trouver ou créer', info: 'des recettes' },
+		{ icon: CalendarDays, color: '--tile-purple', title: 'Planifier les repas', info: 'en famille' },
+		{ icon: ShoppingCart, color: '--tile-teal', title: 'Préparer une', info: 'liste de courses' }
+	];
 	const todayLabel = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 </script>
 
@@ -37,17 +47,19 @@
 			<p><strong>Fini les produits achetés en double</strong> et les aliments oubliés qui finissent à la poubelle.</p>
 		</section>
 		<div class="row center">
-			<a class="btn btn-accent" href="/inscription">Demander un accès</a>
+			<a class="btn btn-accent btn-lg" href="/inscription">Créer sa famille gratuitement</a>
 			<a class="btn" href="/connexion">Se connecter</a>
 		</div>
 		<form method="POST" action="/demo?/entrer" class="row center">
 			<button class="btn btn-ghost">Essayer la démo, sans inscription →</button>
 		</form>
 		<ul class="features">
-			<li><strong>Stock</strong> frigo, congélateur et placards, rempli en scannant les codes-barres</li>
-			<li><strong>Recettes</strong> numérisées depuis vos magazines ou inventées avec ce qu'il reste</li>
-			<li><strong>Agenda</strong> midi et soir, partagé par tout le foyer</li>
-			<li><strong>Courses</strong> calculées automatiquement : seulement ce qui manque</li>
+			{#each FEATURES as f (f.title)}
+				<li style="--tile: var({f.color})">
+					<span class="tile-icon"><f.icon size={28} strokeWidth={2} /></span>
+					<span class="tile-text"><span class="tile-title">{f.title}</span><span class="tile-info">{f.info}</span></span>
+				</li>
+			{/each}
 		</ul>
 		<a class="small" href="/nouveautes">Voir les nouveautés de l'appli →</a>
 	</div>
@@ -67,70 +79,98 @@
 		{/if}
 
 		<nav class="tiles" aria-label="Fonctionnalités">
-			<a class="tile tile-wide" style="--tile: var(--primary)" href="/stock">
-				<span class="tile-icon"><Refrigerator size={28} strokeWidth={1.75} /></span>
-				<span class="tile-title">Mon stock</span>
-				<span class="tile-info"><strong class="num">{data.total}</strong> produit{data.total > 1 ? 's' : ''}</span>
-				<span class="zones num">
-					{#each Object.entries(ZONE_LABELS) as [z, label] (z)}
-						<span><strong>{data.zones[z as keyof typeof data.zones]}</strong> {label}</span>
-					{/each}
-				</span>
-			</a>
-			<a class="tile" style="--tile: var(--accent)" href="/stock/scanner">
-				<span class="tile-icon"><ScanBarcode size={28} strokeWidth={1.75} /></span>
-				<span class="tile-title">Scanner mes courses</span>
-				<span class="tile-info">Code-barres → stock</span>
-			</a>
-			<a class="tile" style="--tile: var(--status-fresh)" href="/courses">
-				<span class="tile-icon"><ShoppingCart size={28} strokeWidth={1.75} /></span>
-				<span class="tile-title">Liste de courses</span>
-				<span class="tile-info"><strong class="num">{data.toBuy}</strong> à acheter</span>
-			</a>
-			<a class="tile tile-wide" style="--tile: var(--status-frozen)" href="/agenda">
-				<span class="tile-icon"><CalendarDays size={28} strokeWidth={1.75} /></span>
-				<span class="tile-title">Au menu aujourd'hui</span>
-				<span class="menu">
-					{#each ['midi', 'soir'] as const as slot (slot)}
-						{const meal = $derived(data.meals[slot])}
-						<span class="menu-line">
-							<span class="slot">{slot === 'midi' ? 'Midi' : 'Soir'}</span>
-							<span class:muted={!meal?.recipeId && !meal?.note}>{meal?.title ?? meal?.note ?? 'Rien de prévu'}</span>
-						</span>
-					{/each}
-				</span>
-			</a>
-			<a class="tile" style="--tile: var(--status-soon)" href="/recettes/idees">
-				<span class="tile-icon"><Sparkles size={28} strokeWidth={1.75} /></span>
-				<span class="tile-title">Que cuisiner ?</span>
-				{#if data.urgent.length}
-					<span class="tile-info urgent">
-						<span class="dot dot-urgent"></span>{data.urgent.length} produit{data.urgent.length > 1 ? 's' : ''} à consommer vite
+			<a class="tile" style="--tile: var(--tile-green)" href="/stock">
+				<span class="tile-icon"><Apple size={28} strokeWidth={2} /></span>
+				<span class="tile-text">
+					<span class="tile-title">Suivre mon stock</span>
+					<span class="tile-info">
+						<strong class="num">{data.total}</strong> produit{data.total > 1 ? 's' : ''} ·
+						{Object.entries(ZONE_LABELS)
+							.map(([z, label]) => `${data.zones[z as keyof typeof data.zones]} ${label.toLowerCase()}`)
+							.join(', ')}
 					</span>
-				{:else}
-					<span class="tile-info">Idées avec votre stock</span>
-				{/if}
+				</span>
 			</a>
-			<a class="tile" style="--tile: var(--accent)" href="/recettes">
-				<span class="tile-icon"><BookOpen size={28} strokeWidth={1.75} /></span>
-				<span class="tile-title">Mes recettes</span>
-				<span class="tile-info"><strong class="num">{data.recipes}</strong> recette{data.recipes > 1 ? 's' : ''}</span>
+			<a class="tile" style="--tile: var(--tile-orange)" href="/stock/scanner">
+				<span class="tile-icon"><ScanBarcode size={28} strokeWidth={2} /></span>
+				<span class="tile-text">
+					<span class="tile-title">Ajouter des produits</span>
+					<span class="tile-info">par code-barres</span>
+				</span>
 			</a>
-			<a class="tile" style="--tile: var(--primary)" href="/recettes/nouvelle">
-				<span class="tile-icon"><Camera size={28} strokeWidth={1.75} /></span>
-				<span class="tile-title">Numériser une recette</span>
-				<span class="tile-info">Photo d'un magazine</span>
+			<a class="tile" style="--tile: var(--tile-red)" href="/recettes">
+				<span class="tile-icon"><ChefHat size={28} strokeWidth={2} /></span>
+				<span class="tile-text">
+					<span class="tile-title">Mes recettes</span>
+					<span class="tile-info"><strong class="num">{data.recipes}</strong> recette{data.recipes > 1 ? 's' : ''} au carnet</span>
+				</span>
 			</a>
-			<a class="tile" style="--tile: var(--status-fresh)" href="/stock/scanner?mode=prix">
-				<span class="tile-icon"><Euro size={28} strokeWidth={1.75} /></span>
-				<span class="tile-title">Comparer les prix</span>
-				<span class="tile-info">Scannez un produit</span>
+			<a class="tile" style="--tile: var(--tile-purple)" href="/agenda">
+				<span class="tile-icon"><CalendarDays size={28} strokeWidth={2} /></span>
+				<span class="tile-text">
+					<span class="tile-title">Planifier les repas</span>
+					<span class="tile-info">
+						{#each ['midi', 'soir'] as const as slot, i (slot)}
+							{const meal = $derived(data.meals[slot])}
+							{i ? ' · ' : ''}{slot === 'midi' ? 'Midi' : 'Soir'} : {meal?.title ?? meal?.note ?? 'rien de prévu'}
+						{/each}
+					</span>
+				</span>
 			</a>
+			<a class="tile" style="--tile: var(--tile-teal)" href="/courses">
+				<span class="tile-icon"><ShoppingCart size={28} strokeWidth={2} /></span>
+				<span class="tile-text">
+					<span class="tile-title">Liste de courses</span>
+					<span class="tile-info"><strong class="num">{data.toBuy}</strong> article{data.toBuy > 1 ? 's' : ''} à acheter</span>
+				</span>
+			</a>
+			<a class="tile" style="--tile: var(--tile-amber)" href="/recettes/idees">
+				<span class="tile-icon"><Sparkles size={28} strokeWidth={2} /></span>
+				<span class="tile-text">
+					<span class="tile-title">Que cuisiner ?</span>
+					{#if data.urgent.length}
+						<span class="tile-info urgent">
+							{data.urgent.length} produit{data.urgent.length > 1 ? 's' : ''} à consommer vite
+						</span>
+					{:else}
+						<span class="tile-info">des idées avec mon stock</span>
+					{/if}
+				</span>
+			</a>
+			<a class="tile" style="--tile: var(--tile-blue)" href="/recettes/nouvelle">
+				<span class="tile-icon"><Camera size={28} strokeWidth={2} /></span>
+				<span class="tile-text">
+					<span class="tile-title">Numériser une recette</span>
+					<span class="tile-info">photo d'un magazine</span>
+				</span>
+			</a>
+			<a class="tile" style="--tile: var(--tile-green)" href="/stock/scanner?mode=prix">
+				<span class="tile-icon"><Euro size={28} strokeWidth={2} /></span>
+				<span class="tile-text">
+					<span class="tile-title">Comparer les prix</span>
+					<span class="tile-info">en scannant un produit</span>
+				</span>
+			</a>
+			{#if data.isSuperuser}
+				<a class="tile" style="--tile: var(--tile-navy)" href="/admin/familles">
+					<span class="tile-icon"><Crown size={28} strokeWidth={2} /></span>
+					<span class="tile-text">
+						<span class="tile-title">Toutes les familles</span>
+						{#if data.pendingFamilies}
+							<span class="tile-info urgent">{data.pendingFamilies} famille{data.pendingFamilies > 1 ? 's' : ''} à valider</span>
+						{:else}
+							<span class="tile-info">superutilisateur</span>
+						{/if}
+					</span>
+				</a>
+			{/if}
 			{#if data.isAdmin}
-				<a class="tile" style="--tile: var(--text-muted)" href="/admin">
-					<span class="tile-icon"><Shield size={28} strokeWidth={1.75} /></span>
-					<span class="tile-title">Administration</span>
-					<span class="tile-info">Foyer, invitations, réglages</span>
+				<a class="tile" style="--tile: var(--tile-slate)" href="/admin">
+					<span class="tile-icon"><Shield size={28} strokeWidth={2} /></span>
+					<span class="tile-text">
+						<span class="tile-title">Administration</span>
+						<span class="tile-info">famille, invitations, réglages</span>
+					</span>
 				</a>
 			{/if}
 		</nav>
@@ -203,49 +243,61 @@
 	.pitch strong {
 		color: var(--accent-text);
 	}
+	.btn-lg {
+		font-size: 1.1rem;
+		padding: 0.85rem 1.4rem;
+	}
 	.center {
 		justify-content: center;
-	}
-	.features {
-		text-align: left;
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		padding-left: 1.2rem;
-		color: var(--text-muted);
-	}
-	.features strong {
-		color: var(--primary-text);
 	}
 	.today {
 		text-transform: capitalize;
 		margin: 0;
 	}
+	/* Tuiles : rond de couleur vive avec icône blanche, titre bleu nuit et ligne plus légère */
+	.tiles,
+	.features {
+		--tile-green: #7cb342;
+		--tile-orange: #fb8c00;
+		--tile-red: #ef5350;
+		--tile-purple: #7e57c2;
+		--tile-teal: #0097a7;
+		--tile-amber: #f5a623;
+		--tile-blue: #1e88e5;
+		--tile-slate: #64748b;
+		--tile-navy: #0b3b5c;
+		--tile-ink: #0b3b5c;
+	}
+	@media (prefers-color-scheme: dark) {
+		.tiles,
+		.features {
+			--tile-ink: var(--text-main);
+		}
+	}
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(2, 1fr);
-		grid-auto-flow: row dense;
-		gap: 0.75rem;
+		grid-template-columns: 1fr;
+		gap: 0.6rem;
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 640px) {
 		.tiles {
-			grid-template-columns: repeat(4, 1fr);
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+	@media (min-width: 1000px) {
+		.tiles {
+			grid-template-columns: repeat(3, 1fr);
 		}
 	}
 	.tile {
-		--tile-soft: color-mix(in srgb, var(--tile) 12%, var(--bg-card));
-		position: relative;
 		display: flex;
-		flex-direction: column;
-		gap: 0.35rem;
-		min-height: 140px;
-		padding: 1rem;
+		align-items: center;
+		gap: 0.9rem;
+		padding: 0.7rem 1rem 0.7rem 0.7rem;
 		border-radius: var(--radius-card);
-		border: 1px solid color-mix(in srgb, var(--tile) 25%, var(--border-subtle));
-		border-top: 4px solid var(--tile);
-		background: linear-gradient(160deg, var(--tile-soft), var(--bg-card) 75%);
+		border: 1px solid var(--border-subtle);
+		background: var(--bg-card);
 		box-shadow: var(--shadow);
-		color: var(--text-main);
 		text-decoration: none;
 		transition:
 			transform 0.12s ease,
@@ -254,85 +306,68 @@
 	.tile:hover,
 	.tile:focus-visible {
 		transform: translateY(-2px);
-		box-shadow: 0 6px 18px color-mix(in srgb, var(--tile) 22%, transparent);
+		box-shadow: 0 6px 18px color-mix(in srgb, var(--tile) 25%, transparent);
 	}
 	.tile:active {
 		transform: translateY(0);
 	}
-	.tile-wide {
-		grid-column: span 2;
-	}
 	.tile-icon {
+		flex: none;
 		display: grid;
 		place-items: center;
-		width: 48px;
-		height: 48px;
-		border-radius: 14px;
+		width: 58px;
+		height: 58px;
+		border-radius: 50%;
 		background: var(--tile);
 		color: #fff;
-		margin-bottom: 0.25rem;
+		box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.08);
+	}
+	.tile-text {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		line-height: 1.25;
 	}
 	.tile-title {
-		font: 700 1.05rem/1.25 var(--font-display);
+		font: 800 1.08rem/1.2 var(--font-display);
+		color: var(--tile-ink);
 	}
 	.tile-info {
-		color: var(--text-muted);
-		font-size: 0.9rem;
+		color: var(--tile-ink);
+		opacity: 0.85;
+		font-size: 0.95rem;
 	}
 	.tile-info strong {
-		font: 700 1.15rem var(--font-display);
-		color: var(--text-main);
+		font-weight: 700;
 	}
 	.tile-info.urgent {
 		color: var(--status-urgent);
+		opacity: 1;
 		font-weight: 600;
-		display: flex;
-		align-items: center;
-		gap: 0.35rem;
 	}
-	.zones {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.3rem 0.9rem;
-		font-size: 0.85rem;
-		color: var(--text-muted);
-	}
-	.zones strong {
-		color: var(--text-main);
-	}
-	.menu {
+	.features {
+		list-style: none;
+		margin: 0;
+		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 0.2rem;
-		font-size: 0.92rem;
-	}
-	.menu-line {
-		display: flex;
 		gap: 0.6rem;
-		align-items: baseline;
+		text-align: left;
+		align-self: stretch;
+		max-width: 360px;
+		margin-inline: auto;
+		width: 100%;
 	}
-	.slot {
-		min-width: 2.6rem;
-		text-transform: uppercase;
-		font-size: 0.72rem;
-		font-weight: 700;
-		letter-spacing: 0.04em;
-		color: var(--tile);
+	.features li {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
 	}
-	@media (max-width: 420px) {
-		.tiles {
-			gap: 0.6rem;
-		}
-		.tile {
-			min-height: 128px;
-			padding: 0.8rem;
-		}
-		.tile-icon {
-			width: 42px;
-			height: 42px;
-		}
-		.tile-title {
-			font-size: 0.98rem;
-		}
+	.features .tile-info {
+		font-size: 1.05rem;
+		opacity: 1;
+	}
+	.features .tile-title {
+		font-size: 1.15rem;
 	}
 </style>

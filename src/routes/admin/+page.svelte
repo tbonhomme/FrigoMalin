@@ -4,24 +4,19 @@
 	import AiUsage from '$lib/components/AiUsage.svelte';
 	import Mail from '@lucide/svelte/icons/mail';
 	import Users from '@lucide/svelte/icons/users';
-	import { page } from '$app/state';
-	import { WELCOME_CODE, welcomeInviteMailto } from '$lib/access';
 
 	let { data, form } = $props();
 
-	// Invitation par e-mail : ouvre la messagerie avec l'e-mail déjà rédigé
-	let inviteEmail = $state('');
-	let inviteName = $state('');
-	let inviteSent = $state<string | null>(null);
-	function sendInvite(e: SubmitEvent) {
-		e.preventDefault();
-		const to = inviteEmail.trim();
-		if (!to) return;
-		window.location.href = welcomeInviteMailto(page.url.origin, to, inviteName.trim(), data.me ?? '');
-		inviteSent = to;
-		inviteEmail = '';
-		inviteName = '';
-	}
+	// Invitation par e-mail : le serveur crée le lien du foyer, puis la messagerie s'ouvre avec l'e-mail rédigé
+	let mailBusy = $state(false);
+	const openMail: import('@sveltejs/kit').SubmitFunction = () => {
+		mailBusy = true;
+		return async ({ result, update }) => {
+			mailBusy = false;
+			await update();
+			if (result.type === 'success' && typeof result.data?.mailto === 'string') window.location.href = result.data.mailto;
+		};
+	};
 	let copied = $state<string | null>(null);
 
 	async function copy(link: string) {
@@ -45,7 +40,7 @@
 			<Users size={22} />
 			<span>
 				<strong>Toutes les familles</strong>
-				<span class="muted small">Prévenir puis supprimer un foyer (réservé au propriétaire de l'appli)</span>
+				<span class="muted small">Superutilisateur : prévenir puis supprimer une famille</span>
 			</span>
 		</a>
 	{/if}
@@ -81,7 +76,7 @@
 	<section class="card stack">
 		<h2>Invitations</h2>
 		{#if data.household?.demoExpiresAt}
-			<p class="muted small">Les invitations sont désactivées dans la démo. Demandez un accès pour inviter votre famille.</p>
+			<p class="muted small">Les invitations sont désactivées dans la démo. Créez votre famille gratuitement pour inviter les vôtres.</p>
 		{:else}
 			<form method="POST" action="?/inviter" class="row" use:enhance>
 				<select name="role" aria-label="Rôle de la personne invitée" style="max-width: 220px">
@@ -116,17 +111,17 @@
 
 	{#if !data.household?.demoExpiresAt}
 		<section class="card stack">
-			<h2 class="row"><Mail size={20} strokeWidth={1.75} /> Inviter quelqu'un par e-mail</h2>
+			<h2 class="row"><Mail size={20} strokeWidth={1.75} /> Inviter un membre de la famille par e-mail</h2>
 			<p class="muted small">
-				Pour un proche qui veut son propre foyer. Votre messagerie s'ouvre avec l'e-mail déjà rédigé : le lien d'inscription et le
-				code offre de bienvenue <code class="nowrap">{WELCOME_CODE}</code>. Il ne reste qu'à appuyer sur Envoyer.
+				Votre messagerie s'ouvre avec l'e-mail déjà rédigé et un lien d'inscription réservé à votre famille (valable 7 jours,
+				pour une personne). Il ne reste qu'à appuyer sur Envoyer.
 			</p>
-			<form class="invite-mail" onsubmit={sendInvite}>
-				<label>E-mail <input type="email" required bind:value={inviteEmail} placeholder="prenom@exemple.fr" autocomplete="off" /></label>
-				<label>Prénom (facultatif) <input bind:value={inviteName} maxlength="60" placeholder="Sophie" /></label>
-				<button class="btn btn-primary"><Mail size={18} /> Préparer l'e-mail</button>
+			<form class="invite-mail" method="POST" action="?/inviter" use:enhance={openMail}>
+				<input type="hidden" name="role" value="member" />
+				<label>E-mail <input name="email" type="email" required placeholder="prenom@exemple.fr" autocomplete="off" /></label>
+				<label>Prénom (facultatif) <input name="firstName" maxlength="60" placeholder="Sophie" /></label>
+				<button class="btn btn-primary" disabled={mailBusy}><Mail size={18} /> Préparer l'e-mail</button>
 			</form>
-			{#if inviteSent}<p class="small muted" role="status">E-mail préparé pour {inviteSent} dans votre messagerie.</p>{/if}
 		</section>
 	{/if}
 
@@ -165,9 +160,6 @@
 </div>
 
 <style>
-	.nowrap {
-		white-space: nowrap;
-	}
 	.invite-mail {
 		display: grid;
 		grid-template-columns: 1fr 1fr auto;

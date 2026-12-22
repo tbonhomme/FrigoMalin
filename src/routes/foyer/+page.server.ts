@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { and, eq } from 'drizzle-orm';
 import type { Actions, PageServerLoad } from './$types';
-import { requireUser } from '$lib/server/guards';
+import { requireUser, isOwner } from '$lib/server/guards';
 import { acceptInvitation, createHousehold } from '$lib/server/households';
 import { isDemoEmail } from '$lib/server/demo';
 import { deleteAccount } from '$lib/server/account';
@@ -26,19 +26,19 @@ function parseToken(raw: string) {
 }
 
 export const actions: Actions = {
-	creer: async ({ request, locals, url }) => {
+	creer: async ({ request, locals, url, platform }) => {
 		const user = requireUser(locals, url);
-		if (isDemoEmail(user.email)) return fail(403, { action: 'creer', message: 'Demandez un accès pour avoir votre propre foyer' });
+		if (isDemoEmail(user.email)) return fail(403, { action: 'creer', message: 'Créez votre famille gratuitement pour avoir votre propre foyer' });
 		const name = String((await request.formData()).get('name') ?? '').trim();
 		if (!name || name.length > 80) return fail(400, { action: 'creer', message: 'Donnez un nom à votre foyer' });
-		const id = await createHousehold(locals.db, user.id, name);
+		const id = await createHousehold(locals.db, user.id, name, !isOwner(locals, platform?.env));
 		await setActiveHousehold(locals.db, locals.sessionId!, id);
 		redirect(303, '/');
 	},
 	rejoindre: async ({ request, locals, url }) => {
 		const user = requireUser(locals, url);
 		if (isDemoEmail(user.email))
-			return fail(403, { action: 'rejoindre', message: 'Demandez un accès pour rejoindre un foyer' });
+			return fail(403, { action: 'rejoindre', message: 'Créez un compte gratuit pour rejoindre un foyer' });
 		const token = parseToken(String((await request.formData()).get('token') ?? ''));
 		const id = token ? await acceptInvitation(locals.db, token, user.id) : null;
 		if (!id) return fail(400, { action: 'rejoindre', message: 'Invitation invalide, expirée ou déjà utilisée' });
