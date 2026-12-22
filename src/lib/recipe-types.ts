@@ -9,7 +9,9 @@ export interface RecipeInput {
 	servings: number;
 	ingredients: IngredientInput[];
 	steps: string[];
-	source?: 'manuel' | 'magazine' | 'ia';
+	source?: 'manuel' | 'magazine' | 'ia' | 'web';
+	/** Page web d'origine (import par adresse) */
+	sourceUrl?: string | null;
 	/** Catégories : clés de $lib/recipe-tags */
 	tags?: string[];
 	/** Clé de la photo dans R2 (null = pas de photo) */

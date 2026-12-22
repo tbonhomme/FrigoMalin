@@ -7,6 +7,8 @@
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import ShareRecipe from '$lib/components/ShareRecipe.svelte';
 	import TagList from '$lib/components/TagList.svelte';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import { siteName } from '$lib/recipe-url';
 
 	let { data, form } = $props();
 	const r = $derived(data.recipe);
@@ -87,6 +89,12 @@
 				</ol>
 			{:else}
 				<p class="muted">Pas d'étapes saisies.</p>
+			{/if}
+			{#if r.sourceUrl}
+				<p class="small muted">
+					Recette d'origine :
+					<a href={r.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">{siteName(r.sourceUrl)} <ExternalLink size={13} /></a>
+				</p>
 			{/if}
 		</section>
 	</div>

@@ -28,13 +28,15 @@ export function parseRecipePayload(raw: unknown): RecipeInput | string {
 		.map((s) => String(s).trim())
 		.filter(Boolean)
 		.slice(0, 60);
-	const source = data.source === 'magazine' || data.source === 'ia' ? data.source : 'manuel';
+	const source = data.source === 'magazine' || data.source === 'ia' || data.source === 'web' ? data.source : 'manuel';
+	const sourceUrl = typeof data.sourceUrl === 'string' && /^https?:\/\//i.test(data.sourceUrl) ? data.sourceUrl.slice(0, 1000) : null;
 	return {
 		title,
 		servings: Math.min(Math.max(Math.round(Number(data.servings) || 4), 1), 30),
 		ingredients,
 		steps,
 		source,
+		sourceUrl,
 		tags: normalizeTags(data.tags),
 		photoKey: typeof data.photoKey === 'string' ? data.photoKey : null,
 		magazinePhotoKey: typeof data.magazinePhotoKey === 'string' ? data.magazinePhotoKey : null
@@ -67,6 +69,7 @@ export async function createRecipe(db: Database, householdId: string, userId: st
 			servings: input.servings,
 			steps: input.steps.join('\n'),
 			source: input.source ?? 'manuel',
+			sourceUrl: input.sourceUrl ?? null,
 			tags: JSON.stringify(normalizeTags(input.tags)),
 			photoKey: ownedPhotoKey(householdId, 'recettes', input.photoKey),
 			magazinePhotoKey: ownedPhotoKey(householdId, 'recettes', input.magazinePhotoKey),
@@ -100,6 +103,7 @@ export async function updateRecipe(
 				servings: input.servings,
 				steps: input.steps.join('\n'),
 				tags: JSON.stringify(normalizeTags(input.tags)),
+				sourceUrl: input.sourceUrl ?? null,
 				photoKey,
 				magazinePhotoKey
 			})

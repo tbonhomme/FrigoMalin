@@ -24,6 +24,7 @@ export const load: PageServerLoad = async ({ locals, url, params, platform }) =>
 			steps: recipe.steps.split('\n').filter(Boolean),
 			ingredients: recipe.ingredients.map((i) => ({ name: i.name, quantity: i.quantity, unit: i.unit })),
 			source: recipe.source,
+			sourceUrl: recipe.sourceUrl,
 			tags: parseTagsColumn(recipe.tags),
 			photoKey: recipe.photoKey,
 			magazinePhotoKey
