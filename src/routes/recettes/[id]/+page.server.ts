@@ -90,6 +90,7 @@ export const actions: Actions = {
 		if (!recipe) error(404, 'Recette introuvable');
 		await db.delete(recipes).where(and(eq(recipes.id, recipe.id), eq(recipes.householdId, household.id)));
 		await deletePhoto(platform?.env.BUCKET, recipe.photoKey);
+		if (recipe.magazinePhotoKey !== recipe.photoKey) await deletePhoto(platform?.env.BUCKET, recipe.magazinePhotoKey);
 		await deletePhoto(platform?.env.BUCKET, shareImageKey(household.id, recipe.id));
 		redirect(303, '/recettes');
 	}

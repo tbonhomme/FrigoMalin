@@ -24,6 +24,7 @@
 		photoPending = true;
 		try {
 			const key = await uploadPhoto(await compressImage(file), 'recettes', 'magazine');
+			recipe.magazinePhotoKey = key;
 			if (!recipe.photoKey) recipe.photoKey = key;
 		} catch {
 			/* stockage indisponible : la recette reste sans photo */

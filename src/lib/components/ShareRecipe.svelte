@@ -17,11 +17,11 @@
 
 	let { recipe, recipeId }: { recipe: ShareRecipe; recipeId?: string } = $props();
 
-	/** Photo du plat : celle du foyer, une photo libre ou une image IA (jamais la page du magazine) */
+	/** Photo du plat : celle choisie sur la recette, sinon une image IA */
 	let withImage = $state(true);
 	let image = $state<string | null>(null);
 	let imageCredit = $state<string | null>(null);
-	let imageKind = $state<'ia' | 'perso' | 'libre' | null>(null);
+	let imageKind = $state<'ia' | 'perso' | 'libre' | 'magazine' | null>(null);
 	let imageBusy = $state(false);
 	let imageError = $state<string | null>(null);
 
@@ -38,7 +38,7 @@
 			const data = (await res.json().catch(() => ({}))) as {
 				url?: string;
 				credit?: string | null;
-				kind?: 'ia' | 'perso' | 'libre';
+				kind?: 'ia' | 'perso' | 'libre' | 'magazine';
 				message?: string;
 			};
 			if (!res.ok || !data.url) throw new Error(data.message ?? "L'image IA n'a pas pu être créée");
@@ -200,8 +200,8 @@
 			<button class="btn btn-ghost" onclick={copyCaption}><Copy size={18} /> Copier le texte</button>
 		</div>
 		<p class="small muted">
-			Le visuel est assemblé sur votre appareil. Il reprend votre photo ou la photo libre choisie (avec son auteur), sinon une
-			image créée par l'IA. La page du magazine n'est jamais reprise.
+			Le visuel est assemblé sur votre appareil. Il reprend la photo choisie sur la recette (avec son auteur pour une photo
+			libre), sinon une image créée par l'IA.
 		</p>
 	</div>
 </dialog>

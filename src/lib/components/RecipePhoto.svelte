@@ -5,10 +5,13 @@
 	import Images from '@lucide/svelte/icons/images';
 	import Search from '@lucide/svelte/icons/search';
 	import X from '@lucide/svelte/icons/x';
+	import BookOpen from '@lucide/svelte/icons/book-open';
 	import { compressImage, photoSrc, uploadPhoto } from '$lib/image';
 
 	interface Props {
 		photoKey?: string | null;
+		/** Photo de la page du magazine, gardée pour pouvoir y revenir */
+		magazinePhotoKey?: string | null;
 		title: string;
 		ingredients: string[];
 		/** Étapes : aident l'IA à imaginer le plat fini */
@@ -18,10 +21,38 @@
 		/** Auteur et licence de la photo libre déjà choisie */
 		credit?: string | null;
 	}
-	let { photoKey = $bindable(null), title, ingredients, steps = [], pending = false, credit: initialCredit = null }: Props =
-		$props();
+	let {
+		photoKey = $bindable(null),
+		magazinePhotoKey = $bindable(null),
+		title,
+		ingredients,
+		steps = [],
+		pending = false,
+		credit: initialCredit = null
+	}: Props = $props();
 
 	let busy = $state<null | 'upload' | 'ia' | 'libre'>(null);
+	const isMagazine = $derived(!!photoKey && photoKey === magazinePhotoKey);
+	const magazineSrc = $derived(photoSrc(magazinePhotoKey));
+
+	/** Photo de la page du magazine ajoutée après coup : elle devient la photo de la recette */
+	async function onMagazineFile(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file) return;
+		busy = 'upload';
+		error = null;
+		try {
+			const key = await uploadPhoto(await compressImage(file), 'recettes', 'magazine');
+			magazinePhotoKey = key;
+			photoKey = key;
+		} catch (err) {
+			error = err instanceof Error ? err.message : "La photo n'a pas pu être enregistrée";
+		} finally {
+			busy = null;
+		}
+	}
 	let credit = $state<string | null>(null);
 	let creditKey = $state<string | null>(null);
 	$effect.pre(() => {
@@ -156,6 +187,16 @@
 			<button type="button" class="btn btn-sm" onclick={openSearch} disabled={!!busy}>
 				<Images size={16} /> Photos libres de droits
 			</button>
+			{#if magazineSrc && !isMagazine}
+				<button type="button" class="btn btn-sm" onclick={() => (photoKey = magazinePhotoKey)} disabled={!!busy}>
+					<img class="mini" src={magazineSrc} alt="" /> Reprendre la photo du magazine
+				</button>
+			{:else if !magazineSrc}
+				<label class="btn btn-sm" aria-disabled={!!busy}>
+					<BookOpen size={16} /> Photo du magazine
+					<input class="sr-only" type="file" accept="image/*" onchange={onMagazineFile} disabled={!!busy} />
+				</label>
+			{/if}
 			<button type="button" class="btn btn-sm btn-ghost" onclick={generate} disabled={!!busy || !title.trim()}>
 				<Sparkles size={16} /> Image créée par l'IA
 			</button>
@@ -166,7 +207,11 @@
 			{/if}
 		</div>
 	</div>
-	{#if shownCredit}<p class="small muted credit">{shownCredit}</p>{/if}
+	{#if shownCredit}
+		<p class="small muted credit">{shownCredit}</p>
+	{:else if isMagazine}
+		<p class="small muted credit">Photo du magazine</p>
+	{/if}
 
 	{#if searchOpen}
 		<div class="card stack free" role="region" aria-label="Photos libres de droits">
@@ -265,6 +310,12 @@
 	}
 	.credit {
 		margin: 0;
+	}
+	.mini {
+		width: 22px;
+		height: 22px;
+		object-fit: cover;
+		border-radius: 4px;
 	}
 	.free {
 		gap: 0.6rem;

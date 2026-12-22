@@ -1,0 +1,1 @@
+ALTER TABLE `recipes` ADD `magazine_photo_key` text;

@@ -25,6 +25,18 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-photo-magazine',
+		version: '1.19',
+		date: '2026-12-22',
+		title: 'La photo du magazine reste au choix',
+		summary: 'La photo du magazine est gardée : vous pouvez en choisir une autre puis y revenir, ou l’ajouter après coup.',
+		changes: [
+			{ kind: 'amelioration', text: 'Bloc Photo : « Reprendre la photo du magazine » après avoir choisi une autre photo.' },
+			{ kind: 'nouveau', text: '« Photo du magazine » pour l’ajouter à une recette déjà enregistrée.' },
+			{ kind: 'amelioration', text: 'Le visuel de partage reprend la photo choisie sur la recette, y compris celle du magazine.' }
+		]
+	},
+	{
 		id: '2026-12-22-photos-libres',
 		version: '1.18',
 		date: '2026-12-22',

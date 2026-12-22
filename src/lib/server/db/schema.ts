@@ -175,6 +175,8 @@ export const recipes = sqliteTable(
 		tags: text('tags').notNull().default('[]'),
 		/** Photo de la recette dans R2 (`<foyer>/recettes/<uuid>.webp`) */
 		photoKey: text('photo_key'),
+		/** Photo de la page du magazine, gardée pour pouvoir y revenir */
+		magazinePhotoKey: text('magazine_photo_key'),
 		createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
 		createdAt: createdAt()
 	},
