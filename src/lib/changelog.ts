@@ -25,6 +25,25 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-recette-par-adresse',
+		version: '1.25',
+		date: '2026-12-22',
+		title: 'Importer une recette depuis un site web',
+		summary: "Collez l'adresse d'une recette trouvée sur internet : la fiche se remplit toute seule.",
+		changes: [
+			{
+				kind: 'nouveau',
+				text: "Nouvelle recette › Importer depuis un site web : titre, ingrédients, étapes et nombre de personnes sont repris de la page. Il ne reste qu'à relire et enregistrer.",
+				href: '/recettes/nouvelle'
+			},
+			{
+				kind: 'nouveau',
+				text: "Sur le téléphone, avec l'appli installée : partagez une page de recette vers FrigoMalin depuis le navigateur pour l'importer directement."
+			},
+			{ kind: 'amelioration', text: "La recette importée garde un lien vers la page d'origine." }
+		]
+	},
+	{
 		id: '2026-12-22-credits-ia',
 		version: '1.24',
 		date: '2026-12-22',

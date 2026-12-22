@@ -206,7 +206,9 @@ export const recipes = sqliteTable(
 		servings: integer('servings').notNull().default(4),
 		/** Étapes de préparation, une par ligne */
 		steps: text('steps').notNull().default(''),
-		source: text('source', { enum: ['manuel', 'magazine', 'ia'] }).notNull().default('manuel'),
+		source: text('source', { enum: ['manuel', 'magazine', 'ia', 'web'] }).notNull().default('manuel'),
+		/** Page web d'origine d'une recette importée par son adresse */
+		sourceUrl: text('source_url'),
 		/** Catégories (clés de $lib/recipe-tags), tableau JSON */
 		tags: text('tags').notNull().default('[]'),
 		/** Photo de la recette dans R2 (`<foyer>/recettes/<uuid>.webp`) */

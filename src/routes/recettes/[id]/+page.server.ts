@@ -39,6 +39,7 @@ export const load: PageServerLoad = async ({ locals, url, params, platform }) =>
 			title: recipe.title,
 			servings: recipe.servings,
 			source: recipe.source,
+			sourceUrl: recipe.sourceUrl,
 			tags: parseTagsColumn(recipe.tags),
 			photo: photoSrc(recipe.photoKey),
 			photoCredit,
