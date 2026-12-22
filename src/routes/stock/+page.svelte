@@ -2,7 +2,7 @@
 	import { enhance } from '$app/forms';
 	import StockForm from '$lib/components/StockForm.svelte';
 	import { ZONE_LABELS, FRESHNESS_LABELS } from '$lib/labels';
-	import { formatQuantity, nameKey } from '$lib/units';
+	import { formatQuantity, nameKey, UNIT_CHOICES } from '$lib/units';
 	import { daysUntil } from '$lib/dates';
 	import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -16,6 +16,24 @@
 	import { tick } from 'svelte';
 
 	let { data, form } = $props();
+
+	// Quantité affichée dans « Modifier » : g et ml passent en kg et L au-delà de 1000
+	function displayQty(quantity: number, unit: string) {
+		if (unit === 'g' && quantity >= 1000) return { q: quantity / 1000, u: 'kg' };
+		if (unit === 'ml' && quantity >= 1000) return { q: quantity / 1000, u: 'l' };
+		return { q: quantity, u: unit };
+	}
+
+	// Après « Enregistrer » : le panneau se referme
+	const afterEdit: import('@sveltejs/kit').SubmitFunction = ({ formElement }) => {
+		return async ({ update, result }) => {
+			await update({ reset: false });
+			if (result.type === 'success') {
+				formElement.closest('details')?.removeAttribute('open');
+				if (typeof result.data?.ok === 'string') flash(result.data.ok);
+			}
+		};
+	};
 
 	type ZoneKey = keyof typeof ZONE_LABELS;
 
@@ -82,9 +100,11 @@
 		return `dans ${d} j`;
 	}
 
+	let toastTimer: ReturnType<typeof setTimeout> | undefined;
 	function flash(msg: string) {
 		toast = msg;
-		setTimeout(() => (toast = null), 3000);
+		clearTimeout(toastTimer);
+		toastTimer = setTimeout(() => (toast = null), 3000);
 	}
 </script>
 
@@ -211,8 +231,26 @@
 						<details class="more">
 							<summary class="btn btn-sm btn-ghost">Modifier</summary>
 							<div class="stack panel">
-								<form method="POST" action="?/modifier" class="stack" use:enhance>
+								<form method="POST" action="?/modifier" class="stack" use:enhance={afterEdit}>
 									<input type="hidden" name="id" value={item.id} />
+									{const shown = $derived(displayQty(item.quantity, item.unit))}
+									<div class="qty-edit">
+										<label>
+											Quantité
+											<input type="number" name="quantity" min="0" step="any" inputmode="decimal" value={shown.q} required />
+										</label>
+										<label>
+											Unité
+											<select name="unit" value={shown.u}>
+												{#each UNIT_CHOICES as u (u.value)}<option value={u.value}>{u.label}</option>{/each}
+											</select>
+										</label>
+										<label>
+											Paquets
+											<input type="number" name="packs" min="1" max="99" step="1" inputmode="numeric" value="1" />
+										</label>
+									</div>
+									<p class="small muted hint">Avec plusieurs paquets, la quantité est celle d'un paquet. Mettre 0 retire l'article du stock.</p>
 									<label>
 										Zone
 										<select name="zone" value={item.zone}>
@@ -385,6 +423,14 @@
 	.panel {
 		padding: 0.5rem 0;
 		max-width: 360px;
+	}
+	.qty-edit {
+		display: grid;
+		grid-template-columns: 1fr 1fr 5rem;
+		gap: 0.5rem;
+	}
+	.hint {
+		margin: -0.25rem 0 0;
 	}
 	@media (max-width: 560px) {
 		.item {

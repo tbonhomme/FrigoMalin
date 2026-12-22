@@ -88,16 +88,39 @@ export const actions: Actions = {
 		return set != null && set !== '' ? { ok: `Quantité de « ${item.name} » mise à jour` } : {};
 	},
 
-	modifier: async ({ request, locals, url }) => {
+	modifier: async ({ request, locals, url, platform }) => {
 		const { household, db } = requireHousehold(locals, url);
 		const form = await request.formData();
 		const id = str(form, 'id');
+		const item = await db
+			.select()
+			.from(stockItems)
+			.where(and(eq(stockItems.id, id), eq(stockItems.householdId, household.id)))
+			.get();
+		if (!item) return fail(404, { message: 'Article introuvable' });
 		const zone = zoneOf(form.get('zone'));
+		const expiresOn = isoDateOrNull(form.get('expiresOn'));
+
+		// Quantité facultative (anciens formulaires) : sinon seuls zone et date changent
+		let quantity = item.quantity;
+		let unit = item.unit;
+		if (form.has('quantity')) {
+			const q = quantityOf(form);
+			if (!q) return fail(400, { message: 'Quantité invalide' });
+			const packs = Math.min(Math.max(Math.round(Number(form.get('packs')) || 1), 1), 99);
+			quantity = round(q.quantity * packs);
+			unit = q.unit;
+		}
+		if (quantity === 0) {
+			await db.delete(stockItems).where(eq(stockItems.id, id));
+			await deletePhoto(platform?.env.BUCKET, item.photoKey);
+			return { ok: `« ${item.name} » épuisé, retiré du stock` };
+		}
 		await db
 			.update(stockItems)
-			.set({ zone, expiresOn: isoDateOrNull(form.get('expiresOn')), updatedAt: new Date() })
-			.where(and(eq(stockItems.id, id), eq(stockItems.householdId, household.id)));
-		return {};
+			.set({ zone, expiresOn, quantity, unit, updatedAt: new Date() })
+			.where(eq(stockItems.id, id));
+		return { ok: `« ${item.name} » mis à jour` };
 	},
 
 	supprimer: async ({ request, locals, url, platform }) => {
