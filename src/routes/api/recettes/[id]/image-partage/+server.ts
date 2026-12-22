@@ -38,7 +38,7 @@ export const POST: RequestHandler = async ({ request, locals, platform, params }
 		const jpeg = await generateRecipeImage(
 			env,
 			recipe.title,
-			recipe.ingredients.map((i) => i.name).slice(0, 8),
+			recipe.ingredients.map((i) => i.name),
 			aiUsageRecorder(db, platform, { householdId: household.id, userId: user.id }, 'image')
 		);
 		await bucket.put(key, jpeg, {

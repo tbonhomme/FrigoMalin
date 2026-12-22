@@ -36,6 +36,7 @@ export const CHANGELOG: ChangelogEntry[] = [
 			{ kind: 'amelioration', text: 'Une quantité saisie à 0 retire l’article du stock.' },
 			{ kind: 'nouveau', text: 'Le lieu de rangement (frigo, congélateur, stock sec) est proposé d’après le nom du produit.' },
 			{ kind: 'nouveau', text: 'Partage : le visuel montre une image du plat créée par l’IA, jamais la photo du magazine.' },
+			{ kind: 'amelioration', text: 'Les photos créées par l’IA montrent mieux les ingrédients de la recette.' },
 			{ kind: 'nouveau', text: 'Courses : bouton « À acheter prochainement » pour mettre un article de côté.', href: '/courses' }
 		]
 	},
