@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	checkRecipeUrl,
+	isBotChallenge,
+	recipeFromMarkup,
 	findUrl,
 	pageText,
 	pageTitle,
@@ -116,5 +118,40 @@ describe('texte de page pour l’IA', () => {
 		const html = '<title>Quiche &amp; co</title><nav>Menu</nav><script>x=1</script><h1>Quiche</h1><p>3 œufs</p>';
 		expect(pageTitle(html)).toBe('Quiche & co');
 		expect(pageText(html)).toBe('Quiche\n3 œufs');
+	});
+});
+
+describe('recette sans JSON-LD', () => {
+	it('lit les microdonnées schema.org', () => {
+		const html = `<div itemscope itemtype="https://schema.org/Recipe"><h1 itemprop="name">Crêpes</h1><span itemprop="recipeYield">6 personnes</span>
+			<ul><li itemprop="recipeIngredient">250 g de farine</li><li itemprop="recipeIngredient">3 œufs</li><li itemprop="recipeIngredient">50 cl de lait</li></ul>
+			<div itemprop="recipeInstructions"><ol><li>Mélanger la farine et les œufs.</li><li>Ajouter le lait.</li></ol></div></div>`;
+		expect(recipeFromMarkup(html)).toEqual({
+			title: 'Crêpes',
+			servings: 6,
+			ingredients: [
+				{ name: 'Farine', quantity: 250, unit: 'g' },
+				{ name: 'Œufs', quantity: 3, unit: 'piece' },
+				{ name: 'Lait', quantity: 50, unit: 'cl' }
+			],
+			steps: ['Mélanger la farine et les œufs.', 'Ajouter le lait.'],
+			tags: []
+		});
+	});
+	it('lit un bloc WP Recipe Maker', () => {
+		const html = `<title>Blog</title><h2 class="wprm-recipe-name wprm-block-text-bold">Cookies</h2>
+			<li class="wprm-recipe-ingredient" style="">200 g de chocolat</li><li class="wprm-recipe-ingredient">100 g de beurre</li>
+			<div class="wprm-recipe-instruction-text">Fondre le beurre.</div><div class="wprm-recipe-instruction-text">Cuire 10 min.</div>`;
+		const r = recipeFromMarkup(html);
+		expect(r?.title).toBe('Cookies');
+		expect(r?.ingredients.map((i) => i.name)).toEqual(['Chocolat', 'Beurre']);
+		expect(r?.steps).toEqual(['Fondre le beurre.', 'Cuire 10 min.']);
+	});
+	it('rien sur une page ordinaire', () => {
+		expect(recipeFromMarkup('<title>Accueil</title><p>Bienvenue</p>')).toBeNull();
+	});
+	it('repère une page anti-robot', () => {
+		expect(isBotChallenge('<html><head><title>Just a moment...</title>')).toBe(true);
+		expect(isBotChallenge('<title>Gratin</title>')).toBe(false);
 	});
 });

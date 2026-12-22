@@ -222,6 +222,7 @@
 		<div class="row small">
 			<span class="badge {data.bindings.d1 ? '' : 'badge-accent'}">D1 {data.bindings.d1 ? 'OK' : 'absent'}</span>
 			<span class="badge {data.bindings.ai ? '' : 'badge-accent'}">Workers AI {data.bindings.ai ? 'OK' : 'absent'}</span>
+			<span class="badge {data.bindings.groq ? '' : 'badge-neutral'}">IA de secours (Groq) {data.bindings.groq ? 'OK' : 'non configurée'}</span>
 		</div>
 		<p class="muted small">Modèle vision : <code>{data.models.vision}</code><br />Modèle texte : <code>{data.models.text}</code><br />Modèle image : <code>{data.models.image}</code></p>
 	</section>

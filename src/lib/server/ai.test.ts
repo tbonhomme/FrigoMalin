@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AiError, callUsage, extractJson, friendlyAiError, aiResponseText } from './ai';
+import { AiError, callUsage, extractJson, friendlyAiError, aiResponseText, extractRecipeFromText, hasImage } from './ai';
 
 describe('friendlyAiError', () => {
 	it('traduit le refus de l’offre gratuite', () => {
@@ -58,5 +58,40 @@ describe('aiResponseText', () => {
 	it('null si rien d’exploitable', () => {
 		expect(aiResponseText({ choices: [{ message: { content: '  ', reasoning_content: 'je réfléchis…' } }] })).toBeNull();
 		expect(aiResponseText(null)).toBeNull();
+	});
+});
+
+describe('IA de secours Groq', () => {
+	const recipeJson = '{"title":"Quiche","servings":4,"ingredients":[{"name":"Œufs","quantity":3,"unit":"piece"}],"steps":["Cuire"],"tags":[]}';
+	const quotaError = { run: async () => { throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); } };
+
+	it('prend le relais quand Workers AI n’a plus de neurones', async () => {
+		const calls: { url: string; body: { model: string } }[] = [];
+		const realFetch = globalThis.fetch;
+		globalThis.fetch = (async (url: string, init: RequestInit) => {
+			calls.push({ url, body: JSON.parse(String(init.body)) });
+			return new Response(JSON.stringify({ choices: [{ message: { content: recipeJson } }], usage: { prompt_tokens: 100, completion_tokens: 50 } }));
+		}) as typeof fetch;
+		const logged: string[] = [];
+		try {
+			const env = { AI: quotaError, GROQ_API_KEY: 'k' } as unknown as App.Platform['env'];
+			const r = await extractRecipeFromText(env, 'Quiche', 'texte de la page', (c) => logged.push(c.model));
+			expect(r.title).toBe('Quiche');
+			expect(calls[0].url).toContain('api.groq.com');
+			expect(calls[0].body.model).toBe('qwen/qwen3.8-27b');
+			expect(logged).toEqual(['groq:qwen/qwen3.8-27b']);
+		} finally {
+			globalThis.fetch = realFetch;
+		}
+	});
+
+	it('sans clé Groq : message de quota épuisé', async () => {
+		const env = { AI: quotaError } as unknown as App.Platform['env'];
+		await expect(extractRecipeFromText(env, 'Quiche', 'texte')).rejects.toThrow(/quota gratuit/);
+	});
+
+	it('repère les messages avec image', () => {
+		expect(hasImage([{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:' } }] }])).toBe(true);
+		expect(hasImage([{ role: 'user', content: 'texte' }])).toBe(false);
 	});
 });

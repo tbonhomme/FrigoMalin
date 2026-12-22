@@ -1,4 +1,5 @@
-import { and, gte, lt, sql } from 'drizzle-orm';
+import { and, gte, lt, notLike, sql } from 'drizzle-orm';
+import { GROQ_PREFIX } from '$lib/server/ai';
 import { aiUsage } from '$lib/server/db/schema';
 import {
 	FEATURES,
@@ -86,7 +87,8 @@ export async function loadAiUsage(db: Db, householdId: string, now = new Date())
 			mine: sql<number>`sum(case when ${aiUsage.householdId} = ${householdId} then ${aiUsage.neurons} else 0 end)`
 		})
 		.from(aiUsage)
-		.where(and(gte(aiUsage.createdAt, new Date(from))))
+		// Les appels Groq (IA de secours) ne consomment pas les neurones du compte Cloudflare
+		.where(and(gte(aiUsage.createdAt, new Date(from)), notLike(aiUsage.model, `${GROQ_PREFIX}%`)))
 		.groupBy(dayExpr, aiUsage.feature)
 		.all();
 

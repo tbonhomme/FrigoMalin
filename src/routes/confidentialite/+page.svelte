@@ -129,6 +129,11 @@
 			entraîner ses modèles. La photo d'une page de magazine devient la photo de la recette : vous pouvez la retirer à tout
 			moment.
 		</p>
+		<p>
+			Si l'IA de Cloudflare n'a plus de crédits pour la journée ou ne répond pas, la même demande (sans votre nom ni votre
+			e-mail) peut être envoyée à <strong>Groq</strong>, un service d'IA américain, qui prend alors le relais. Groq indique
+			ne pas conserver les demandes, sauf temporairement (30 jours au plus) pour diagnostiquer une panne ou un abus.
+		</p>
 		<p class="small muted">Les réponses de l'IA peuvent contenir des erreurs : vérifiez les quantités et les allergènes.</p>
 	</section>
 

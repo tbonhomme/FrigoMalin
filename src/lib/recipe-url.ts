@@ -297,6 +297,56 @@ export function recipeFromHtml(html: string): ImportedRecipe | null {
 	return { title, servings: parseYield(node.recipeYield), ingredients, steps, tags: guessTags(node) };
 }
 
+/** Page de vérification anti-robot (Cloudflare, etc.) à la place de la recette */
+export function isBotChallenge(html: string): boolean {
+	return /cf-chl|challenge-platform|<title>\s*(just a moment|un instant|attention required)/i.test(html.slice(0, 20_000));
+}
+
+/** Contenu des éléments qui portent un attribut donné (itemprop, class…), sans imbrication du même élément. */
+function elementsWith(html: string, attr: RegExp): string[] {
+	const out: string[] = [];
+	const re = /<([a-z][a-z0-9]*)\b([^>]*)>/gi;
+	for (const m of html.matchAll(re)) {
+		if (!attr.test(m[2])) continue;
+		const content = /\bcontent\s*=\s*["']([^"']*)["']/i.exec(m[2])?.[1];
+		if (content != null && /^(meta|link)$/i.test(m[1])) {
+			out.push(content);
+			continue;
+		}
+		const start = (m.index ?? 0) + m[0].length;
+		const end = html.toLowerCase().indexOf(`</${m[1].toLowerCase()}>`, start);
+		if (end > start) out.push(html.slice(start, end));
+	}
+	return out;
+}
+
+/**
+ * Recette décrite dans le HTML lui-même, sans JSON-LD : microdonnées schema.org
+ * (itemprop) ou blocs WP Recipe Maker, très courants sur les blogs.
+ */
+export function recipeFromMarkup(html: string): ImportedRecipe | null {
+	const micro = /itemtype\s*=\s*["']https?:\/\/schema\.org\/Recipe["']/i.exec(html);
+	const scope = micro ? html.slice(micro.index) : html;
+	const pick = (re: RegExp) => elementsWith(scope, re);
+	let ingredients = pick(/itemprop\s*=\s*["'](recipeIngredient|ingredients)["']/i);
+	let steps = pick(/itemprop\s*=\s*["']recipeInstructions["']/i);
+	if (!ingredients.length) ingredients = pick(/class\s*=\s*["'][^"']*\b(wprm-recipe-ingredient|ingredient)\b(?![-\w])[^"']*["']/i).filter((t) => !/<(li|ul)\b/i.test(t));
+	if (!steps.length) steps = pick(/class\s*=\s*["'][^"']*\bwprm-recipe-instruction-text\b[^"']*["']/i);
+	const parsedIngredients = ingredients
+		.map(parseIngredientLine)
+		.filter((i): i is IngredientInput => i !== null)
+		.slice(0, 60);
+	const parsedSteps = parseInstructions(steps.length === 1 ? steps[0] : steps.map((st) => cleanText(st))).slice(0, 40);
+	if (parsedIngredients.length < 2 && parsedSteps.length < 2) return null;
+	const name =
+		(micro ? cleanText(pick(/itemprop\s*=\s*["']name["']/i)[0] ?? '') : '') ||
+		cleanText(elementsWith(html, /class\s*=\s*["'][^"']*\bwprm-recipe-name\b/i)[0] ?? '') ||
+		pageTitle(html);
+	if (!name) return null;
+	const yieldText = cleanText(pick(/itemprop\s*=\s*["']recipeYield["']/i)[0] ?? pick(/class\s*=\s*["'][^"']*\bwprm-recipe-servings\b/i)[0] ?? '');
+	return { title: name.slice(0, 200), servings: parseYield(yieldText || undefined), ingredients: parsedIngredients, steps: parsedSteps, tags: [] };
+}
+
 /** Titre de la page (balise og:title ou <title>), pour l'IA de secours. */
 export function pageTitle(html: string): string {
 	const og = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)?.[1];
