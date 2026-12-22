@@ -14,7 +14,7 @@ import {
 	users,
 	type Role
 } from '$lib/server/db/schema';
-import { requireAdmin } from '$lib/server/guards';
+import { isOwner, requireAdmin } from '$lib/server/guards';
 import { randomToken } from '$lib/server/auth';
 import { loadAiUsage } from '$lib/server/ai-usage';
 
@@ -55,6 +55,7 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 
 	return {
 		me: locals.user?.name ?? '',
+		isOwner: isOwner(locals, platform?.env),
 		members,
 		invitations: invitations.map((i) => ({
 			id: i.id,

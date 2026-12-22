@@ -15,6 +15,8 @@
 	import Megaphone from '@lucide/svelte/icons/megaphone';
 	import { onMount } from 'svelte';
 	import { changelogSeen } from '$lib/changelog-seen.svelte';
+	import { formatClosureDate } from '$lib/closure';
+	import { ACCESS_EMAIL } from '$lib/access';
 
 	let { data, children } = $props();
 
@@ -87,6 +89,15 @@
 				<span><strong>Mode démo</strong> : données fictives, effacées automatiquement sous 24 h.</span>
 				<button class="btn btn-sm btn-accent">Demander un accès</button>
 			</form>
+		{/if}
+		{#if data.household?.closureAt}
+			<div class="closure-banner" role="alert">
+				<strong>Fermeture prévue de ce foyer le {formatClosureDate(data.household.closureAt)}</strong>
+				<p>{data.household.closureMessage}</p>
+				<a class="btn btn-sm" href="mailto:{ACCESS_EMAIL}?subject={encodeURIComponent(`Garder le foyer ${data.household.name}`)}"
+					>Répondre à FrigoMalin</a
+				>
+			</div>
 		{/if}
 		{@render children()}
 		<footer class="site-footer small">
@@ -263,5 +274,21 @@
 		main.with-tabbar {
 			padding-bottom: 2rem;
 		}
+	}
+	.closure-banner {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.4rem;
+		margin-bottom: 1rem;
+		padding: 0.9rem 1rem;
+		border-radius: var(--radius-btn);
+		background: var(--accent-soft);
+		color: var(--accent-text);
+		border-left: 4px solid var(--accent);
+	}
+	.closure-banner p {
+		margin: 0;
+		white-space: pre-line;
 	}
 </style>
