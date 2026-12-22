@@ -1,4 +1,4 @@
-import { and, asc, eq, ne } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 import type { Database } from './db';
 import { households, memberships, users } from './db/schema';
 
@@ -45,3 +45,25 @@ export async function deletePhotos(bucket: R2Bucket | undefined, householdId: st
 	} while (cursor);
 }
 
+
+/**
+ * Suppression d'un foyer entier par le propriétaire de l'appli : photos,
+ * contenu (en cascade) et comptes des membres qui n'appartiennent à aucun
+ * autre foyer. Les membres présents dans d'autres foyers gardent leur compte.
+ */
+export async function deleteHousehold(db: Database, bucket: R2Bucket | undefined, householdId: string) {
+	const members = await db.select({ userId: memberships.userId }).from(memberships).where(eq(memberships.householdId, householdId));
+	const orphans: string[] = [];
+	for (const m of members) {
+		const elsewhere = await db
+			.select({ h: memberships.householdId })
+			.from(memberships)
+			.where(and(eq(memberships.userId, m.userId), ne(memberships.householdId, householdId)))
+			.get();
+		if (!elsewhere) orphans.push(m.userId);
+	}
+	await deletePhotos(bucket, householdId);
+	await db.delete(households).where(eq(households.id, householdId));
+	if (orphans.length) await db.delete(users).where(inArray(users.id, orphans));
+	return { deletedAccounts: orphans.length };
+}

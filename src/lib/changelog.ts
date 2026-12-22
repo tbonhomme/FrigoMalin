@@ -25,6 +25,18 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-familles',
+		version: '1.21',
+		date: '2026-12-22',
+		title: 'Fermeture d’un foyer annoncée à l’avance',
+		summary: 'Si un foyer doit être fermé, ses membres sont prévenus dans l’appli et par e-mail, avec la date prévue.',
+		changes: [
+			{ kind: 'nouveau', text: 'Bandeau « Fermeture prévue » dans l’appli d’un foyer prévenu, avec un bouton pour répondre.' },
+			{ kind: 'nouveau', text: 'Admin : liste de toutes les familles pour le propriétaire de l’appli, préavis puis suppression.' },
+			{ kind: 'amelioration', text: 'La page Confidentialité explique la fermeture d’un foyer et ce que l’éditeur en voit.' }
+		]
+	},
+	{
 		id: '2026-12-22-partage-etapes',
 		version: '1.20',
 		date: '2026-12-22',

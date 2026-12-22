@@ -43,6 +43,13 @@
       "when": 1797951873919,
       "tag": "0005_recipe_magazine_photo",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797957889641,
+      "tag": "0006_household_closure",
+      "breakpoints": true
     }
   ]
 }

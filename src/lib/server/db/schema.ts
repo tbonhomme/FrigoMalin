@@ -42,6 +42,10 @@ export const households = sqliteTable('households', {
 	themeAccent: text('theme_accent'),
 	/** Foyer de démonstration : effacé automatiquement après cette date */
 	demoExpiresAt: integer('demo_expires_at', { mode: 'timestamp_ms' }),
+	/** Fermeture annoncée par le propriétaire de l'appli : message affiché au foyer et date prévue */
+	closureMessage: text('closure_message'),
+	closureNoticeAt: integer('closure_notice_at', { mode: 'timestamp_ms' }),
+	closureAt: integer('closure_at', { mode: 'timestamp_ms' }),
 	createdAt: createdAt()
 });
 

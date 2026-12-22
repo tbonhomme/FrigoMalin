@@ -3,6 +3,7 @@
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import AiUsage from '$lib/components/AiUsage.svelte';
 	import Mail from '@lucide/svelte/icons/mail';
+	import Users from '@lucide/svelte/icons/users';
 	import { page } from '$app/state';
 	import { WELCOME_CODE, welcomeInviteMailto } from '$lib/access';
 
@@ -38,6 +39,16 @@
 	<h1>Administration du foyer</h1>
 	{#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
 	{#if form?.ok}<p class="alert alert-ok" role="status">{form.ok}</p>{/if}
+
+	{#if data.isOwner}
+		<a class="card owner-link" href="/admin/familles">
+			<Users size={22} />
+			<span>
+				<strong>Toutes les familles</strong>
+				<span class="muted small">Prévenir puis supprimer un foyer (réservé au propriétaire de l'appli)</span>
+			</span>
+		</a>
+	{/if}
 
 	<section class="card stack">
 		<h2>Membres</h2>
@@ -187,5 +198,17 @@
 	input[type='color'] {
 		padding: 0.2rem;
 		height: 44px;
+	}
+	.owner-link {
+		display: flex;
+		gap: 0.75rem;
+		align-items: center;
+		text-decoration: none;
+		color: inherit;
+		border-left: 4px solid var(--accent);
+	}
+	.owner-link > span {
+		display: flex;
+		flex-direction: column;
 	}
 </style>

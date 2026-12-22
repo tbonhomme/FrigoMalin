@@ -105,7 +105,9 @@ export async function loadSession(db: Database, token: string) {
 				role: memberships.role,
 				themePrimary: households.themePrimary,
 				themeAccent: households.themeAccent,
-				demoExpiresAt: households.demoExpiresAt
+				demoExpiresAt: households.demoExpiresAt,
+				closureAt: households.closureAt,
+				closureMessage: households.closureMessage
 			})
 			.from(memberships)
 			.innerJoin(households, eq(households.id, memberships.householdId))
@@ -118,7 +120,9 @@ export async function loadSession(db: Database, token: string) {
 					role: m.role,
 					themePrimary: m.themePrimary,
 					themeAccent: m.themeAccent,
-					demoExpiresAt: m.demoExpiresAt?.toISOString() ?? null
+					demoExpiresAt: m.demoExpiresAt?.toISOString() ?? null,
+					closureAt: m.closureAt?.toISOString() ?? null,
+					closureMessage: m.closureMessage
 				}
 			: null;
 	}

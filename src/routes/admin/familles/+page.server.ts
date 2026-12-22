@@ -1,0 +1,126 @@
+import { fail } from '@sveltejs/kit';
+import { desc, eq, isNull, max } from 'drizzle-orm';
+import type { Actions, PageServerLoad } from './$types';
+import { households, memberships, sessions, users } from '$lib/server/db/schema';
+import { requireOwner } from '$lib/server/guards';
+import { deleteHousehold } from '$lib/server/account';
+import { CLOSURE_DAYS, closureMailto, DEFAULT_CLOSURE_MESSAGE } from '$lib/closure';
+
+/**
+ * Pilotage de toutes les familles, réservé au propriétaire de l'appli.
+ * On n'affiche que le nécessaire : nom du foyer, membres, dates. Jamais le contenu.
+ */
+export const load: PageServerLoad = async ({ locals, url, platform }) => {
+	const { user, db } = requireOwner(locals, platform?.env, url);
+
+	const [list, members, seen] = await Promise.all([
+		db
+			.select({
+				id: households.id,
+				name: households.name,
+				createdAt: households.createdAt,
+				closureAt: households.closureAt,
+				closureNoticeAt: households.closureNoticeAt,
+				closureMessage: households.closureMessage
+			})
+			.from(households)
+			.where(isNull(households.demoExpiresAt))
+			.orderBy(desc(households.createdAt)),
+		db
+			.select({ householdId: memberships.householdId, userId: users.id, name: users.name, email: users.email, role: memberships.role })
+			.from(memberships)
+			.innerJoin(users, eq(users.id, memberships.userId))
+			.orderBy(users.name),
+		// dernière connexion d'un membre du foyer (création de session)
+		db
+			.select({ householdId: memberships.householdId, last: max(sessions.createdAt) })
+			.from(sessions)
+			.innerJoin(memberships, eq(memberships.userId, sessions.userId))
+			.groupBy(memberships.householdId)
+	]);
+
+	const lastSeen = new Map(seen.map((s) => [s.householdId, s.last]));
+	const now = Date.now();
+	return {
+		closureDays: CLOSURE_DAYS,
+		defaultMessage: DEFAULT_CLOSURE_MESSAGE,
+		families: list.map((h) => {
+			const m = members.filter((x) => x.householdId === h.id);
+			return {
+				id: h.id,
+				name: h.name,
+				createdAt: h.createdAt.toISOString(),
+				lastSeen: lastSeen.get(h.id) ? new Date(lastSeen.get(h.id)!).toISOString() : null,
+				members: m.map((x) => ({ name: x.name, email: x.email, role: x.role })),
+				mine: m.some((x) => x.userId === user.id),
+				closureAt: h.closureAt?.toISOString() ?? null,
+				closureNoticeAt: h.closureNoticeAt?.toISOString() ?? null,
+				closureMessage: h.closureMessage,
+				due: !!h.closureAt && h.closureAt.getTime() <= now,
+				mailto: h.closureAt
+					? closureMailto(
+							m.map((x) => x.email),
+							h.name,
+							h.closureMessage ?? DEFAULT_CLOSURE_MESSAGE,
+							h.closureAt
+						)
+					: null
+			};
+		})
+	};
+};
+
+async function target(db: App.Locals['db'], userId: string, id: string) {
+	const h = await db.select().from(households).where(eq(households.id, id)).get();
+	if (!h || h.demoExpiresAt) return { error: fail(404, { message: 'Foyer introuvable' }) };
+	const mine = await db
+		.select({ u: memberships.userId })
+		.from(memberships)
+		.where(eq(memberships.householdId, id))
+		.all();
+	if (mine.some((m) => m.u === userId)) return { error: fail(400, { message: 'Impossible de viser votre propre foyer' }) };
+	return { h };
+}
+
+export const actions: Actions = {
+	prevenir: async ({ request, locals, url, platform }) => {
+		const { user, db } = requireOwner(locals, platform?.env, url);
+		const form = await request.formData();
+		const id = String(form.get('id') ?? '');
+		const message = String(form.get('message') ?? '').trim() || DEFAULT_CLOSURE_MESSAGE;
+		const days = Math.round(Number(form.get('days') ?? CLOSURE_DAYS));
+		if (message.length > 1000) return fail(400, { message: 'Message trop long (1 000 caractères au plus)' });
+		if (!Number.isFinite(days) || days < 1 || days > 365) return fail(400, { message: 'Délai invalide (1 à 365 jours)' });
+		const t = await target(db, user.id, id);
+		if (t.error) return t.error;
+		const noticeAt = new Date();
+		const closureAt = new Date(noticeAt.getTime() + days * 86_400_000);
+		await db.update(households).set({ closureMessage: message, closureNoticeAt: noticeAt, closureAt }).where(eq(households.id, id));
+		return { ok: `« ${t.h.name} » est prévenu : le message s'affiche dans son appli. Envoyez aussi l'e-mail préparé.`, notified: id };
+	},
+	annuler: async ({ request, locals, url, platform }) => {
+		const { user, db } = requireOwner(locals, platform?.env, url);
+		const id = String((await request.formData()).get('id') ?? '');
+		const t = await target(db, user.id, id);
+		if (t.error) return t.error;
+		await db
+			.update(households)
+			.set({ closureMessage: null, closureNoticeAt: null, closureAt: null })
+			.where(eq(households.id, id));
+		return { ok: `Fermeture de « ${t.h.name} » annulée : le message n'est plus affiché.` };
+	},
+	supprimer: async ({ request, locals, url, platform }) => {
+		const { user, db } = requireOwner(locals, platform?.env, url);
+		const form = await request.formData();
+		const id = String(form.get('id') ?? '');
+		const confirm = String(form.get('confirm') ?? '').trim();
+		const t = await target(db, user.id, id);
+		if (t.error) return t.error;
+		if (!t.h.closureAt) return fail(400, { message: 'Prévenez d’abord le foyer avant de le supprimer' });
+		if (confirm !== t.h.name.trim()) return fail(400, { message: 'Recopiez exactement le nom du foyer pour confirmer' });
+		const { deletedAccounts } = await deleteHousehold(db, platform?.env.BUCKET, id);
+		return {
+			ok: `« ${t.h.name} » est supprimé avec ses données${deletedAccounts ? ` et ${deletedAccounts} compte${deletedAccounts > 1 ? 's' : ''}` : ''}.`
+		};
+	}
+};

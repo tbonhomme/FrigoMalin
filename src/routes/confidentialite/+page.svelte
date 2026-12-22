@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { CLOSURE_DAYS } from '$lib/closure';
 	import { EDITOR, HOST, LEGAL_UPDATED } from '$lib/legal';
 
 	const mail = `mailto:${EDITOR.email}?subject=${encodeURIComponent('Données personnelles FrigoMalin')}`;
@@ -112,6 +113,11 @@
 			Les recettes, repas et articles ajoutés à un foyer partagé appartiennent au foyer : ils restent visibles des autres
 			membres si vous le quittez ou supprimez votre compte.
 		</p>
+		<p class="small muted">
+			L'éditeur peut fermer un foyer inscrit, par exemple s'il n'est plus utilisé. Les membres en sont prévenus dans
+			l'appli et par e-mail au moins {CLOSURE_DAYS} jours avant, sauf accord de leur part, et peuvent demander à le garder.
+			À la fermeture, le foyer, son contenu, ses photos et les comptes des membres sans autre foyer sont effacés.
+		</p>
 	</section>
 
 	<section class="card stack">
@@ -152,7 +158,9 @@
 		<ul>
 			<li>Les membres de votre foyer, que vous invitez vous-même.</li>
 			<li>
-				L'éditeur, uniquement pour la maintenance et le support, et pour le suivi global de la consommation de l'IA.
+				L'éditeur, uniquement pour la maintenance et le support, et pour le suivi global de la consommation de l'IA. Pour
+				gérer les foyers inscrits, il ne voit que leur nom, leurs membres (nom et e-mail) et leurs dates de création et
+				de dernière connexion, jamais leur contenu.
 			</li>
 			<li>
 				<strong>Cloudflare</strong>, notre hébergeur et sous-traitant : serveurs, base de données, stockage des photos et
