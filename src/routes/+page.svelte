@@ -126,12 +126,6 @@
 				<span class="tile-title">Comparer les prix</span>
 				<span class="tile-info">Scannez un produit</span>
 			</a>
-			<a class="tile" style="--tile: var(--status-frozen)" href="/nouveautes">
-				<span class="tile-icon"><Megaphone size={28} strokeWidth={1.75} /></span>
-				<span class="tile-title">Nouveautés</span>
-				<span class="tile-info">{changelogSeen.hasUnread ? 'Du nouveau à découvrir' : "Les évolutions de l'appli"}</span>
-				{#if changelogSeen.hasUnread}<span class="badge">Nouveau</span>{/if}
-			</a>
 			{#if data.isAdmin}
 				<a class="tile" style="--tile: var(--text-muted)" href="/admin">
 					<span class="tile-icon"><Shield size={28} strokeWidth={1.75} /></span>
@@ -295,17 +289,6 @@
 		display: flex;
 		align-items: center;
 		gap: 0.35rem;
-	}
-	.badge {
-		position: absolute;
-		top: 0.75rem;
-		right: 0.75rem;
-		padding: 0.1rem 0.5rem;
-		border-radius: 999px;
-		background: var(--accent);
-		color: #fff;
-		font-size: 0.75rem;
-		font-weight: 600;
 	}
 	.zones {
 		display: flex;
