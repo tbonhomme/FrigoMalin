@@ -1,0 +1,5 @@
+# Le manifeste de l'appli installée doit toujours être relu (couleurs, icônes)
+/frigomalin.webmanifest
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache

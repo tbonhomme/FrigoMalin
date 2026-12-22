@@ -3,6 +3,7 @@
 	"short_name": "FrigoMalin",
 	"description": "L'appli anti-gaspi de la famille : chacun sait ce qu'il reste en stock, on n'achète plus en double",
 	"lang": "fr",
+	"id": "/",
 	"start_url": "/",
 	"display": "standalone",
 	"background_color": "#F9FAF8",
