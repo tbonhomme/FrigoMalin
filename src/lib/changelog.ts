@@ -25,6 +25,21 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-accueil-tuiles',
+		version: '1.15',
+		date: '2026-12-22',
+		title: 'Un accueil en tuiles',
+		summary: "Toutes les fonctionnalités de l'appli sont réunies en grandes tuiles colorées sur l'accueil.",
+		changes: [
+			{
+				kind: 'amelioration',
+				text: "L'accueil présente chaque fonctionnalité dans une tuile : stock, scan, courses, menu du jour, idées de recettes, prix…",
+				href: '/'
+			},
+			{ kind: 'amelioration', text: 'Les tuiles affichent les chiffres utiles : produits en stock, articles à acheter, recettes.' }
+		]
+	},
+	{
 		id: '2026-12-22-paquets',
 		version: '1.14',
 		date: '2026-12-22',
