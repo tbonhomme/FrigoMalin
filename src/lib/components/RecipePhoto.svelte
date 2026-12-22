@@ -8,10 +8,12 @@
 		photoKey?: string | null;
 		title: string;
 		ingredients: string[];
+		/** Étapes : aident l'IA à imaginer le plat fini */
+		steps?: string[];
 		/** Photo en cours d'envoi depuis la page parente (numérisation) */
 		pending?: boolean;
 	}
-	let { photoKey = $bindable(null), title, ingredients, pending = false }: Props = $props();
+	let { photoKey = $bindable(null), title, ingredients, steps = [], pending = false }: Props = $props();
 
 	let busy = $state<null | 'upload' | 'ia'>(null);
 	let error = $state<string | null>(null);
@@ -40,7 +42,7 @@
 			const res = await fetch('/api/recettes/photo-ia', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ title, ingredients })
+				body: JSON.stringify({ title, ingredients, steps })
 			});
 			const data = (await res.json().catch(() => ({}))) as { key?: string; message?: string };
 			if (!res.ok || !data.key) throw new Error(data.message ?? "L'image n'a pas pu être générée");

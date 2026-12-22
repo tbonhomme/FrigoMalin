@@ -5,7 +5,7 @@
  */
 
 import { normalizeTags, TAG_KEYS } from '$lib/recipe-tags';
-import { recipeImagePrompt } from '$lib/image-prompt';
+import { cleanDishDescription, recipeImagePrompt } from '$lib/image-prompt';
 import { imageNeurons, textNeurons } from '$lib/ai-usage';
 
 export interface AiIngredient {
@@ -235,14 +235,59 @@ const DEFAULT_IMAGE_MODELS = ['@cf/black-forest-labs/flux-1-schnell'];
 /** 8 étapes, le maximum de flux-1-schnell : l'image respecte mieux la liste des ingrédients */
 const IMAGE_STEPS = 8;
 
+/**
+ * Décrit en anglais l'aspect du plat fini (forme, couches, couleurs, plat de service),
+ * pour que l'image montre le plat et non ses ingrédients posés côte à côte.
+ * Renvoie null en cas d'échec : l'image se fait alors sans cette description.
+ */
+export async function describeDishForImage(
+	env: Env,
+	title: string,
+	ingredients: string[],
+	steps: string[],
+	onCall?: OnAiCall
+): Promise<string | null> {
+	try {
+		const text = await runChat(
+			env,
+			modelList(env.AI_MODEL_TEXT, DEFAULT_TEXT_MODELS),
+			[
+				{
+					role: 'system',
+					content:
+						'You are a food stylist. From a French recipe, describe in English what the FINISHED dish looks like when served, so a photographer can shoot it. ' +
+						'Use the classic version of the dish named in the title (a "parmentier" is a baked gratin with a golden mashed potato layer on top of the filling, a "velouté" is a smooth soup, etc.) and the cooking steps. ' +
+						'Say its form, layers or arrangement, textures, colors, and the dish or plate it is served in, in one or two sentences, at most 60 words, starting with "a" or "an". ' +
+						'Reply ONLY with JSON {"description": "..."}.'
+				},
+				{
+					role: 'user',
+					content:
+						`Title: ${title.slice(0, 200)}\n` +
+						`Ingredients: ${ingredients.slice(0, 25).join(', ') || '(none)'}\n` +
+						`Steps: ${steps.join(' ').slice(0, 1500) || '(none)'}`
+				}
+			],
+			300,
+			onCall
+		);
+		return cleanDishDescription(extractJson<{ description?: string }>(text).description);
+	} catch (e) {
+		console.error('Description du plat :', e instanceof Error ? e.message : e);
+		return null;
+	}
+}
+
 export async function generateRecipeImage(
 	env: Env,
 	title: string,
 	ingredients: string[],
-	onCall?: OnAiCall
+	onCall?: OnAiCall,
+	steps: string[] = []
 ): Promise<Uint8Array> {
 	if (!env.AI) throw new AiError("L'IA n'est pas configurée sur ce serveur");
-	const prompt = recipeImagePrompt(title, ingredients);
+	const dish = await describeDishForImage(env, title, ingredients, steps, onCall);
+	const prompt = recipeImagePrompt(title, ingredients, dish);
 	let last: unknown;
 	for (const model of modelList(env.AI_MODEL_IMAGE, DEFAULT_IMAGE_MODELS)) {
 		try {

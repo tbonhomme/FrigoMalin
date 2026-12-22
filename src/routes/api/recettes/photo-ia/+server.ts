@@ -12,19 +12,24 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 	const { household, user, db } = requireHousehold(locals);
 	const env = platform!.env;
 	const bucket = requireBucket(env);
-	const body = (await request.json().catch(() => ({}))) as { title?: unknown; ingredients?: unknown };
+	const body = (await request.json().catch(() => ({}))) as { title?: unknown; ingredients?: unknown; steps?: unknown };
 	const title = typeof body.title === 'string' ? body.title.trim() : '';
 	if (!title) error(400, "Donnez d'abord un titre à la recette");
 	const ingredients = (Array.isArray(body.ingredients) ? body.ingredients : [])
 		.map((i) => String(i).trim().slice(0, 60))
 		.filter(Boolean);
+	const steps = (Array.isArray(body.steps) ? body.steps : [])
+		.map((s) => String(s).trim().slice(0, 400))
+		.filter(Boolean)
+		.slice(0, 20);
 	try {
 		await assertDemoAiAllowed(db, household);
 		const jpeg = await generateRecipeImage(
 			env,
 			title,
 			ingredients,
-			aiUsageRecorder(db, platform, { householdId: household.id, userId: user.id }, 'image')
+			aiUsageRecorder(db, platform, { householdId: household.id, userId: user.id }, 'image'),
+			steps
 		);
 		const key = await putPhoto(bucket, household.id, 'recettes', jpeg, 'image/jpeg', { source: 'ia' });
 		return json({ key });
