@@ -57,6 +57,13 @@
       "when": 1797959098615,
       "tag": "0007_household_pending",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797959287634,
+      "tag": "0008_notifications",
+      "breakpoints": true
     }
   ]
 }

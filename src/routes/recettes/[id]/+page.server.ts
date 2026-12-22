@@ -1,3 +1,4 @@
+import { notifyFamily } from '$lib/server/notifications';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { and, eq } from 'drizzle-orm';
 import type { Actions, PageServerLoad } from './$types';
@@ -67,7 +68,7 @@ export const actions: Actions = {
 		redirect(303, `/agenda?semaine=${date}`);
 	},
 	courses: async ({ request, locals, url, params }) => {
-		const { household, db } = requireHousehold(locals, url);
+		const { household, db, user } = requireHousehold(locals, url);
 		const servings = Number((await request.formData()).get('servings')) || null;
 		const recipe = await getRecipe(db, household.id, params.id);
 		if (!recipe) error(404, 'Recette introuvable');
@@ -82,6 +83,7 @@ export const actions: Actions = {
 				unit: i.unit
 			}))
 		);
+		if (n) await notifyFamily(db, household.id, user, 'courses', `a ajouté ${n} article${n > 1 ? 's' : ''} à la liste de courses pour « ${recipe.title} »`);
 		return { ok: n ? `${n} article(s) ajouté(s) à la liste de courses` : 'Tout est déjà en stock ou sur la liste 👍' };
 	},
 	supprimer: async ({ locals, url, params, platform }) => {

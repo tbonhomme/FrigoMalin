@@ -13,6 +13,7 @@
 	import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
 	import Shield from '@lucide/svelte/icons/shield';
 	import Megaphone from '@lucide/svelte/icons/megaphone';
+	import Bell from '@lucide/svelte/icons/bell';
 	import { onMount } from 'svelte';
 	import { changelogSeen } from '$lib/changelog-seen.svelte';
 	import { formatClosureDate } from '$lib/closure';
@@ -65,6 +66,18 @@
 					</a>
 				{/each}
 			</nav>
+		{/if}
+		{#if data.user && data.household && !data.household.pendingSince}
+			<a
+				class="news bell"
+				class:active={page.url.pathname === '/notifications'}
+				href="/notifications"
+				title="Notifications"
+				aria-label={data.bell ? `Notifications (${data.bell} non lue${data.bell > 1 ? 's' : ''})` : 'Notifications'}
+			>
+				<Bell size={20} strokeWidth={1.75} />
+				{#if data.bell}<span class="bell-count num">{data.bell > 9 ? '9+' : data.bell}</span>{/if}
+			</a>
 		{/if}
 		<a
 			class="news"
@@ -290,5 +303,27 @@
 	.closure-banner p {
 		margin: 0;
 		white-space: pre-line;
+	}
+	.bell {
+		position: relative;
+	}
+	.bell-count {
+		position: absolute;
+		top: 2px;
+		right: 0;
+		min-width: 18px;
+		height: 18px;
+		padding: 0 4px;
+		border-radius: 9px;
+		background: var(--status-urgent);
+		color: #fff;
+		font-size: 0.7rem;
+		font-weight: 700;
+		line-height: 18px;
+		text-align: center;
+		box-shadow: 0 0 0 2px var(--bg-card);
+	}
+	.bell + .news {
+		margin-left: 0;
 	}
 </style>

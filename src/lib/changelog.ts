@@ -25,6 +25,17 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-cloche',
+		version: '1.23',
+		date: '2026-12-22',
+		title: 'Une cloche pour suivre la famille',
+		summary: 'Quand un membre ajoute un article au stock ou à la liste de courses, les autres le voient dans la cloche.',
+		changes: [
+			{ kind: 'nouveau', text: 'Cloche en haut de l’écran, avec le nombre de notifications non lues.' },
+			{ kind: 'nouveau', text: 'Page Notifications : qui a ajouté quoi, et quand, sur les 30 derniers jours.' }
+		]
+	},
+	{
 		id: '2026-12-22-creer-sa-famille',
 		version: '1.22',
 		date: '2026-12-22',

@@ -61,6 +61,8 @@ export const memberships = sqliteTable(
 			.notNull()
 			.references(() => households.id, { onDelete: 'cascade' }),
 		role: text('role', { enum: ROLES }).notNull().default('member'),
+		/** Dernière ouverture de la cloche : les notifications plus récentes sont « non lues » */
+		notificationsSeenAt: integer('notifications_seen_at', { mode: 'timestamp_ms' }),
 		createdAt: createdAt()
 	},
 	(t) => [primaryKey({ columns: [t.userId, t.householdId] }), index('memberships_household_idx').on(t.householdId)]
@@ -143,6 +145,25 @@ export const productCache = sqliteTable('product_cache', {
 	imageUrl: text('image_url'),
 	fetchedAt: integer('fetched_at', { mode: 'timestamp_ms' }).notNull()
 });
+
+/** Notifications de la cloche : un membre a ajouté un article (stock ou courses) */
+export const notifications = sqliteTable(
+	'notifications',
+	{
+		id: text('id').primaryKey(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		actorId: text('actor_id').references(() => users.id, { onDelete: 'set null' }),
+		/** Prénom de l'auteur au moment de l'action (gardé si le compte est supprimé) */
+		actorName: text('actor_name').notNull(),
+		/** stock | courses */
+		kind: text('kind').notNull(),
+		text: text('text').notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [index('notifications_household_idx').on(t.householdId, t.createdAt)]
+);
 
 /** Journal des appels Workers AI, pour suivre la consommation de neurones */
 export const aiUsage = sqliteTable(
