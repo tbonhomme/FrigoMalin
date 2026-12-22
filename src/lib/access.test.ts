@@ -8,7 +8,7 @@ describe('welcomeInviteMailto', () => {
 		const body = decodeURIComponent(href.split('&body=')[1]);
 		expect(body).toContain('Bonjour Sophie,');
 		expect(body).toContain(`https://frigomalin.example/inscription?code=${WELCOME_CODE}&email=sophie%40exemple.fr`);
-		expect(body).toContain('offre_de_bienvenue');
+		expect(body).toContain('OFFRE_DE_BIENVENUE');
 		expect(body.trimEnd().endsWith('Thomas')).toBe(true);
 	});
 });
