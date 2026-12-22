@@ -29,7 +29,7 @@ export const CHANGELOG: ChangelogEntry[] = [
 		version: '1.16.1',
 		date: '2026-12-22',
 		title: 'La page Nouveautés s’ouvre à nouveau',
-		summary: 'Le mégaphone et la tuile Nouveautés ouvrent de nouveau la page.',
+		summary: 'Le mégaphone ouvre de nouveau la page.',
 		changes: [{ kind: 'correction', text: 'La page Nouveautés ne s’affichait plus depuis le 21 décembre.', href: '/nouveautes' }]
 	},
 	{
