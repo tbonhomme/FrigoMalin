@@ -54,6 +54,7 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 	]);
 
 	return {
+		me: locals.user?.name ?? '',
 		members,
 		invitations: invitations.map((i) => ({
 			id: i.id,
