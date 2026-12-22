@@ -1,3 +1,5 @@
+import { ZONE_LABELS } from '$lib/labels';
+import { notifyFamily } from '$lib/server/notifications';
 import { fail } from '@sveltejs/kit';
 import { deletePhoto, ownedPhotoKey } from '$lib/server/photos';
 import { photoSrc } from '$lib/image';
@@ -33,7 +35,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 export const actions: Actions = {
 	ajouter: async ({ request, locals, url, platform }) => {
-		const { household, db } = requireHousehold(locals, url);
+		const { household, db, user } = requireHousehold(locals, url);
 		const form = await request.formData();
 		const name = str(form, 'name', 120);
 		const q = quantityOf(form);
@@ -56,6 +58,7 @@ export const actions: Actions = {
 		});
 		await deletePhoto(platform?.env.BUCKET, res.replacedPhoto);
 		const what = packs > 1 ? `${packs} paquets de « ${name} »` : `« ${name} »`;
+		await notifyFamily(db, household.id, user, 'stock', `a ajouté ${what} au stock (${ZONE_LABELS[zoneOf(form.get('zone'))].toLowerCase()})`);
 		return { ok: res.merged ? `${what} ajouté${packs > 1 ? 's' : ''} : quantité mise à jour` : `${what} ajouté${packs > 1 ? 's' : ''} au stock` };
 	},
 

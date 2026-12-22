@@ -1,3 +1,4 @@
+import { notifyFamily } from '$lib/server/notifications';
 import { fail } from '@sveltejs/kit';
 import { and, asc, eq } from 'drizzle-orm';
 import type { Actions, PageServerLoad } from './$types';
@@ -46,7 +47,7 @@ async function own(db: App.Locals['db'], householdId: string, id: string) {
 
 export const actions: Actions = {
 	ajouter: async ({ request, locals, url }) => {
-		const { household, db } = requireHousehold(locals, url);
+		const { household, db, user } = requireHousehold(locals, url);
 		const form = await request.formData();
 		const name = str(form, 'name', 120);
 		if (!name) return fail(400, { message: "Indiquez l'article à acheter" });
@@ -63,6 +64,7 @@ export const actions: Actions = {
 			later,
 			source: 'manuel'
 		});
+		await notifyFamily(db, household.id, user, 'courses', `a ajouté « ${name} » à la liste de courses${later ? ' (prochainement)' : ''}`);
 		return {};
 	},
 	cocher: async ({ request, locals, url }) => {
