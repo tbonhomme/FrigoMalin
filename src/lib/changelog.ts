@@ -25,6 +25,20 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-modifier-quantite',
+		version: '1.16',
+		date: '2026-12-22',
+		title: 'Quantité modifiable dans « Modifier »',
+		summary: "Le panneau Modifier d'un article du stock permet aussi de changer sa quantité, son unité et le nombre de paquets.",
+		changes: [
+			{
+				kind: 'amelioration',
+				text: "Stock : « Modifier » propose la quantité, l'unité et le nombre de paquets, en plus de la zone et de la date.",
+				href: '/stock'
+			}
+		]
+	},
+	{
 		id: '2026-12-22-accueil-tuiles',
 		version: '1.15',
 		date: '2026-12-22',
