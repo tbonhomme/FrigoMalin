@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Refrigerator from '@lucide/svelte/icons/refrigerator';
 	import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
+	import KeyRound from '@lucide/svelte/icons/key-round';
 
 	let { data } = $props();
 
@@ -19,15 +20,15 @@
 
 <div class="stack">
 	<h1>Notifications</h1>
-	<p class="muted small">Les ajouts au stock et à la liste de courses faits dans votre famille, sur les {data.days} derniers jours.</p>
+	<p class="muted small">Les ajouts au stock et à la liste de courses faits dans votre famille, et les demandes de mot de passe,, sur les {data.days} derniers jours.</p>
 
 	{#if data.items.length}
 		<ul class="list card">
 			{#each data.items as n (n.id)}
 				<li class:unread={n.unread}>
-					<a href={n.kind === 'stock' ? '/stock' : '/courses'}>
+					<a href={n.kind === 'stock' ? '/stock' : n.kind === 'compte' ? '/admin' : '/courses'}>
 						<span class="ico" class:courses={n.kind === 'courses'}>
-							{#if n.kind === 'stock'}<Refrigerator size={18} />{:else}<ShoppingCart size={18} />{/if}
+							{#if n.kind === 'stock'}<Refrigerator size={18} />{:else if n.kind === 'compte'}<KeyRound size={18} />{:else}<ShoppingCart size={18} />{/if}
 						</span>
 						<span class="txt">
 							<span><strong>{n.mine ? 'Vous' : n.actorName}</strong> {n.mine ? n.text.replace(/^a /, 'avez ') : n.text}</span>

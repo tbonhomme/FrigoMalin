@@ -17,7 +17,8 @@ import {
 import { isOwner, requireAdmin } from '$lib/server/guards';
 import { randomToken } from '$lib/server/auth';
 import { loadAiUsage } from '$lib/server/ai-usage';
-import { familyInviteMailto } from '$lib/access';
+import { familyInviteMailto, passwordResetMailto } from '$lib/access';
+import { createResetLink, familyCanReset, pendingRequests, RESET_HOURS, sharedMembers } from '$lib/server/password-reset';
 import { familyAiQuota } from '$lib/server/ai-quota';
 
 const INVITE_DAYS = 7;
@@ -56,11 +57,18 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 		household.demoExpiresAt || !isOwner(locals, platform?.env) ? null : loadAiUsage(db, hid),
 		household.demoExpiresAt ? null : familyAiQuota(db, hid, platform?.env)
 	]);
+	const [resetRequests, shared] = await Promise.all([
+		pendingRequests(db, members.map((m) => m.id)),
+		sharedMembers(db, hid)
+	]);
 
 	return {
 		me: locals.user?.name ?? '',
 		isOwner: isOwner(locals, platform?.env),
-		members,
+		members: members.map((m) => ({ ...m, resettable: !shared.has(m.id) && m.id !== locals.user?.id })),
+		resetRequests: resetRequests
+			.filter((r) => r.userId !== locals.user?.id)
+			.map((r) => ({ ...r, resettable: !shared.has(r.userId) })),
 		invitations: invitations.map((i) => ({
 			id: i.id,
 			role: i.role,
@@ -125,6 +133,22 @@ export const actions: Actions = {
 			};
 		}
 		return { ok: 'Invitation créée : copiez le lien et envoyez-le.' };
+	},
+	motdepasse: async ({ request, locals, url }) => {
+		const { household, user, db } = requireAdmin(locals, url);
+		if (household.demoExpiresAt) return fail(403, { message: 'Désactivé dans la démo' });
+		const userId = String((await request.formData()).get('userId') ?? '');
+		if (userId === user.id) return fail(400, { message: 'Pour votre propre compte, utilisez « Mot de passe oublié » sur la page de connexion' });
+		if (!(await familyCanReset(db, household.id, userId)))
+			return fail(403, { message: 'Ce compte appartient aussi à une autre famille : seul le superutilisateur peut lui envoyer un lien' });
+		const target = await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, userId)).get();
+		if (!target) return fail(404, { message: 'Membre introuvable' });
+		const link = `${url.origin}/mot-de-passe/${await createResetLink(db, userId, user.id)}`;
+		return {
+			ok: `Lien créé pour ${target.name}, valable ${RESET_HOURS} h : l'e-mail s'ouvre dans votre messagerie. Vous pouvez aussi copier le lien.`,
+			resetLink: link,
+			mailto: passwordResetMailto(link, target.email, target.name, user.name, RESET_HOURS)
+		};
 	},
 	revoquer: async ({ request, locals, url }) => {
 		const { household, db } = requireAdmin(locals, url);

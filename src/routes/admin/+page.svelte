@@ -4,6 +4,7 @@
 	import AiUsage from '$lib/components/AiUsage.svelte';
 	import Mail from '@lucide/svelte/icons/mail';
 	import Users from '@lucide/svelte/icons/users';
+	import KeyRound from '@lucide/svelte/icons/key-round';
 
 	let { data, form } = $props();
 
@@ -35,6 +36,35 @@
 	{#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
 	{#if form?.ok}<p class="alert alert-ok" role="status">{form.ok}</p>{/if}
 
+	{#if form?.resetLink}
+		<div class="link-box reset-link">
+			<code>{form.resetLink}</code>
+			<button class="btn btn-sm" onclick={() => copy(form.resetLink)}>{copied === form.resetLink ? 'Copié ✓' : 'Copier'}</button>
+		</div>
+	{/if}
+
+	{#if data.resetRequests.length}
+		<section class="card stack requests">
+			<h2 class="row"><KeyRound size={20} strokeWidth={1.75} /> Mots de passe oubliés</h2>
+			{#each data.resetRequests as r (r.userId)}
+				<div class="spread member">
+					<div>
+						<strong>{r.name}</strong> a demandé un nouveau mot de passe
+						<div class="muted small">{r.email} · le {fmt(r.at)}</div>
+					</div>
+					{#if r.resettable}
+						<form method="POST" action="?/motdepasse" use:enhance={openMail}>
+							<input type="hidden" name="userId" value={r.userId} />
+							<button class="btn btn-sm btn-primary" disabled={mailBusy}>Envoyer un lien</button>
+						</form>
+					{:else}
+						<span class="muted small">Le superutilisateur s'en charge</span>
+					{/if}
+				</div>
+			{/each}
+		</section>
+	{/if}
+
 	{#if data.isOwner}
 		<a class="card owner-link" href="/admin/familles">
 			<Users size={22} />
@@ -62,6 +92,19 @@
 							<option value="admin">Administrateur</option>
 						</select>
 					</form>
+					{#if m.resettable}
+						<form method="POST" action="?/motdepasse" use:enhance={openMail}>
+							<input type="hidden" name="userId" value={m.id} />
+							<button
+								class="btn btn-icon btn-ghost"
+								disabled={mailBusy}
+								title="Envoyer à {m.name} un lien pour changer de mot de passe"
+								aria-label="Envoyer à {m.name} un lien pour changer de mot de passe"
+							>
+								<KeyRound size={18} strokeWidth={1.75} />
+							</button>
+						</form>
+					{/if}
 					<form method="POST" action="?/retirer" use:enhance>
 						<input type="hidden" name="userId" value={m.id} />
 						<button class="btn btn-icon btn-ghost btn-danger" title="Retirer {m.name} du foyer" aria-label="Retirer {m.name} du foyer">

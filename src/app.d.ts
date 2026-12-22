@@ -34,6 +34,8 @@ declare global {
 				OFF_USER_AGENT?: string;
 				/** Adresses du propriétaire de l'appli (secret Cloudflare), seules à voir toutes les familles */
 				OWNER_EMAILS?: string;
+				/** Code de secours du superutilisateur (mot de passe oublié), 16 caractères minimum */
+				OWNER_RECOVERY_CODE?: string;
 			};
 			ctx: ExecutionContext;
 			caches: CacheStorage & { default: Cache };

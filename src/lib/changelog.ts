@@ -25,6 +25,26 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-mot-de-passe-oublie',
+		version: '1.26',
+		date: '2026-12-22',
+		title: 'Mot de passe oublié',
+		summary: 'Un membre qui a oublié son mot de passe reçoit un lien pour en choisir un nouveau.',
+		changes: [
+			{
+				kind: 'nouveau',
+				text: 'Connexion › « Mot de passe oublié ? » : la demande arrive dans la cloche de la famille et dans l’Admin.',
+				href: '/mot-de-passe-oublie'
+			},
+			{
+				kind: 'nouveau',
+				text: 'Admin › Membres : la clé envoie à un membre un lien pour choisir un nouveau mot de passe (valable 24 h, une seule fois), par e-mail depuis votre messagerie ou en copiant le lien.',
+				href: '/admin'
+			},
+			{ kind: 'nouveau', text: 'Le superutilisateur, qui n’a personne au-dessus de lui, utilise un code de secours gardé en lieu sûr.' }
+		]
+	},
+	{
 		id: '2026-12-22-numerisation-vide',
 		version: '1.25.1',
 		date: '2026-12-22',
