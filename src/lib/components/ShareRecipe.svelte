@@ -12,7 +12,47 @@
 		type ShareRecipe
 	} from '$lib/share-card';
 
-	let { recipe }: { recipe: ShareRecipe } = $props();
+	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+
+	let { recipe, recipeId }: { recipe: ShareRecipe; recipeId?: string } = $props();
+
+	/** Image du plat créée par l'IA (jamais la photo du magazine) */
+	let withImage = $state(true);
+	let image = $state<string | null>(null);
+	let imageBusy = $state(false);
+	let imageError = $state<string | null>(null);
+
+	async function fetchImage(regenerer = false) {
+		if (!recipeId) return;
+		imageBusy = true;
+		imageError = null;
+		try {
+			const res = await fetch(`/api/recettes/${recipeId}/image-partage`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ regenerer })
+			});
+			const data = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
+			if (!res.ok || !data.url) throw new Error(data.message ?? "L'image IA n'a pas pu être créée");
+			image = data.url;
+		} catch (e) {
+			imageError = `${e instanceof Error ? e.message : "L'image IA n'a pas pu être créée"} Le visuel est proposé sans image.`;
+		} finally {
+			imageBusy = false;
+		}
+	}
+
+	async function toggleImage() {
+		withImage = !withImage;
+		if (withImage && !image) await fetchImage();
+		generate();
+	}
+
+	async function newImage() {
+		await fetchImage(true);
+		generate();
+	}
 
 	let dialog: HTMLDialogElement | undefined = $state();
 	let format = $state<ShareFormat>('carre');
@@ -26,7 +66,7 @@
 		busy = true;
 		message = null;
 		try {
-			const b = await renderShareCard(recipe, format);
+			const b = await renderShareCard({ ...recipe, image: withImage ? image : null }, format);
 			if (previewUrl) URL.revokeObjectURL(previewUrl);
 			blob = b;
 			previewUrl = URL.createObjectURL(b);
@@ -39,8 +79,12 @@
 		}
 	}
 
-	function open() {
+	async function open() {
 		dialog?.showModal();
+		if (withImage && !image && recipeId) {
+			generate(); // aperçu immédiat sans image, remplacé dès que l'image IA est prête
+			await fetchImage();
+		}
 		generate();
 	}
 
@@ -108,6 +152,20 @@
 			{/each}
 		</div>
 
+		{#if recipeId}
+			<div class="row img-tools">
+				<label class="inline small">
+					<input type="checkbox" checked={withImage} onchange={toggleImage} disabled={imageBusy} />
+					<Sparkles size={14} /> Image du plat créée par l'IA
+				</label>
+				{#if withImage && image && !imageBusy}
+					<button type="button" class="btn btn-sm btn-ghost" onclick={newImage}><RefreshCw size={14} /> Autre image</button>
+				{/if}
+			</div>
+			{#if imageBusy}<p class="small muted" role="status">L'IA prépare une image du plat… (quelques secondes)</p>{/if}
+			{#if imageError}<p class="small" role="alert">{imageError}</p>{/if}
+		{/if}
+
 		<div class="preview" class:story={format === 'story'}>
 			{#if previewUrl}
 				<img src={previewUrl} alt="Aperçu du visuel de la recette {recipe.title}" class:busy />
@@ -127,11 +185,25 @@
 			</button>
 			<button class="btn btn-ghost" onclick={copyCaption}><Copy size={18} /> Copier le texte</button>
 		</div>
-		<p class="small muted">L'image est créée sur votre appareil, rien n'est enregistré sur le serveur.</p>
+		<p class="small muted">
+			Le visuel est assemblé sur votre appareil. La photo du magazine n'est jamais reprise : l'image du plat est créée par l'IA et
+			gardée pour vos prochains partages.
+		</p>
 	</div>
 </dialog>
 
 <style>
+	.img-tools {
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.inline {
+		flex-direction: row;
+		align-items: center;
+		gap: 0.4rem;
+		font-weight: 500;
+	}
 	.share {
 		width: min(560px, calc(100vw - 2rem));
 		max-height: calc(100dvh - 2rem);

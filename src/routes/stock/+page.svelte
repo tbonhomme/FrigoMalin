@@ -12,6 +12,8 @@
 	import Refrigerator from '@lucide/svelte/icons/refrigerator';
 	import Snowflake from '@lucide/svelte/icons/snowflake';
 	import Package from '@lucide/svelte/icons/package';
+	import Check from '@lucide/svelte/icons/check';
+	import { tick } from 'svelte';
 
 	let { data, form } = $props();
 
@@ -37,6 +39,39 @@
 	);
 
 	const step = (unit: string) => (unit === 'piece' ? 1 : 100);
+	const UNIT_SHORT: Record<string, string> = { g: 'g', ml: 'ml', piece: 'pièce(s)' };
+
+	/** Saisie directe de la quantité : id de l'article en cours de modification */
+	let editingQty = $state<string | null>(null);
+	async function openQty(id: string) {
+		editingQty = id;
+		await tick();
+		const input = document.getElementById(`qty-${id}`) as HTMLInputElement | null;
+		input?.focus();
+		input?.select();
+	}
+
+	/** Suppression en deux appuis : le premier arme la poubelle pendant 4 s */
+	let armedDelete = $state<string | null>(null);
+	let armTimer: ReturnType<typeof setTimeout> | undefined;
+	function armDelete(e: MouseEvent, id: string) {
+		if (armedDelete === id) return; // second appui : le formulaire part
+		e.preventDefault();
+		armedDelete = id;
+		clearTimeout(armTimer);
+		armTimer = setTimeout(() => (armedDelete = null), 4000);
+	}
+
+	const afterAction =
+		() =>
+		async ({ result, update }: { result: { type: string; data?: Record<string, unknown> }; update: () => Promise<void> }) => {
+			if (result.type === 'success') {
+				editingQty = null;
+				armedDelete = null;
+				if (typeof result.data?.ok === 'string') flash(result.data.ok);
+			}
+			await update();
+		};
 
 	function expiryText(iso: string | null) {
 		const d = daysUntil(iso);
@@ -127,16 +162,50 @@
 							</div>
 						</div>
 						<div class="qty row">
-							<form method="POST" action="?/quantite" use:enhance>
+							{#if editingQty === item.id}
+								<form method="POST" action="?/quantite" class="qty-edit row" use:enhance={afterAction}>
+									<input type="hidden" name="id" value={item.id} />
+									<label class="qty-field">
+										<span class="sr-only">Quantité de {item.name}</span>
+										<input
+											id="qty-{item.id}"
+											name="set"
+											type="number"
+											inputmode="decimal"
+											min="0"
+											step="any"
+											value={item.quantity}
+											onkeydown={(e) => e.key === 'Escape' && (editingQty = null)}
+										/>
+										<span class="unit small muted">{UNIT_SHORT[item.unit] ?? item.unit}</span>
+									</label>
+									<button class="btn btn-icon btn-primary" aria-label="Valider la quantité"><Check size={16} /></button>
+								</form>
+							{:else}
+								<form method="POST" action="?/quantite" use:enhance>
+									<input type="hidden" name="id" value={item.id} />
+									<input type="hidden" name="delta" value={-step(item.unit)} />
+									<button class="btn btn-icon" aria-label="Retirer {step(item.unit)} de {item.name}"><Minus size={16} /></button>
+								</form>
+								<button type="button" class="qty-value num" title="Modifier la quantité" aria-label="Modifier la quantité de {item.name} ({formatQuantity(item.quantity, item.unit) || '0'})" onclick={() => openQty(item.id)}>
+									{formatQuantity(item.quantity, item.unit) || '0'}
+								</button>
+								<form method="POST" action="?/quantite" use:enhance>
+									<input type="hidden" name="id" value={item.id} />
+									<input type="hidden" name="delta" value={step(item.unit)} />
+									<button class="btn btn-icon" aria-label="Ajouter {step(item.unit)} à {item.name}"><Plus size={16} /></button>
+								</form>
+							{/if}
+							<form method="POST" action="?/supprimer" use:enhance={afterAction}>
 								<input type="hidden" name="id" value={item.id} />
-								<input type="hidden" name="delta" value={-step(item.unit)} />
-								<button class="btn btn-icon" aria-label="Retirer {step(item.unit)} de {item.name}"><Minus size={16} /></button>
-							</form>
-							<span class="num qty-value">{formatQuantity(item.quantity, item.unit) || '0'}</span>
-							<form method="POST" action="?/quantite" use:enhance>
-								<input type="hidden" name="id" value={item.id} />
-								<input type="hidden" name="delta" value={step(item.unit)} />
-								<button class="btn btn-icon" aria-label="Ajouter {step(item.unit)} à {item.name}"><Plus size={16} /></button>
+								<button
+									class="btn btn-icon trash"
+									class:armed={armedDelete === item.id}
+									aria-label={armedDelete === item.id ? `Confirmer la suppression de ${item.name}` : `Supprimer ${item.name} du stock`}
+									onclick={(e) => armDelete(e, item.id)}
+								>
+									<Trash2 size={16} />{#if armedDelete === item.id}<span class="small">Supprimer ?</span>{/if}
+								</button>
 							</form>
 						</div>
 						<details class="more">
@@ -152,10 +221,6 @@
 									</label>
 									<label>À consommer avant <input type="date" name="expiresOn" value={item.expiresOn ?? ''} /></label>
 									<button class="btn btn-sm btn-primary">Enregistrer</button>
-								</form>
-								<form method="POST" action="?/supprimer" use:enhance>
-									<input type="hidden" name="id" value={item.id} />
-									<button class="btn btn-sm btn-danger"><Trash2 size={16} /> Retirer du stock</button>
 								</form>
 							</div>
 						</details>
@@ -266,8 +331,45 @@
 	}
 	.qty-value {
 		min-width: 3.5rem;
+		min-height: 36px;
+		padding: 0 0.35rem;
 		text-align: center;
-		font-weight: 600;
+		font: 600 0.95rem var(--font-body);
+		color: inherit;
+		background: transparent;
+		border: 1px dashed var(--border-subtle);
+		border-radius: var(--radius-btn);
+		cursor: text;
+	}
+	.qty-value:hover {
+		border-color: var(--primary);
+	}
+	.qty-edit {
+		flex-wrap: nowrap;
+		gap: 0.35rem;
+	}
+	.qty-field {
+		flex-direction: row;
+		align-items: center;
+		gap: 0.3rem;
+		font-weight: 400;
+	}
+	.qty-field input {
+		width: 6rem;
+		min-height: 36px;
+		text-align: right;
+	}
+	.trash {
+		color: var(--text-muted);
+	}
+	.trash.armed {
+		width: auto;
+		white-space: nowrap;
+		gap: 0.25rem;
+		padding: 0 0.6rem;
+		color: #fff;
+		background: var(--status-urgent);
+		border-color: var(--status-urgent);
 	}
 	.more {
 		grid-area: more;
@@ -283,5 +385,15 @@
 	.panel {
 		padding: 0.5rem 0;
 		max-width: 360px;
+	}
+	@media (max-width: 560px) {
+		.item {
+			grid-template-columns: auto 1fr;
+			grid-template-areas: 'thumb info' 'thumb qty' 'more more';
+			padding-right: 0.25rem;
+		}
+		.qty {
+			justify-self: start;
+		}
 	}
 </style>

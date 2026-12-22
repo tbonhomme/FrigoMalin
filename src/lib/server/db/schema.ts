@@ -232,6 +232,8 @@ export const shoppingItems = sqliteTable(
 		/** Zone de rangement proposée au retour des courses */
 		zone: text('zone', { enum: ZONES }).notNull().default('frigo'),
 		checked: integer('checked', { mode: 'boolean' }).notNull().default(false),
+		/** Mis de côté : « à acheter prochainement », hors des courses du moment */
+		later: integer('later', { mode: 'boolean' }).notNull().default(false),
 		source: text('source', { enum: ['auto', 'manuel'] }).notNull().default('manuel'),
 		createdAt: createdAt()
 	},

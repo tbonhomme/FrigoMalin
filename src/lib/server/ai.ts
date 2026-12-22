@@ -5,6 +5,7 @@
  */
 
 import { normalizeTags, TAG_KEYS } from '$lib/recipe-tags';
+import { recipeImagePrompt } from '$lib/image-prompt';
 import { imageNeurons, textNeurons } from '$lib/ai-usage';
 
 export interface AiIngredient {
@@ -231,7 +232,8 @@ export async function generateRecipesFromStock(
 const DEFAULT_IMAGE_MODELS = ['@cf/black-forest-labs/flux-1-schnell'];
 
 /** Photo appétissante générée à partir du titre et des ingrédients (JPEG). */
-const IMAGE_STEPS = 6;
+/** 8 étapes, le maximum de flux-1-schnell : l'image respecte mieux la liste des ingrédients */
+const IMAGE_STEPS = 8;
 
 export async function generateRecipeImage(
 	env: Env,
@@ -240,10 +242,7 @@ export async function generateRecipeImage(
 	onCall?: OnAiCall
 ): Promise<Uint8Array> {
 	if (!env.AI) throw new AiError("L'IA n'est pas configurée sur ce serveur");
-	const prompt =
-		`Professional food photography of the French home-cooked dish "${title.slice(0, 120)}"` +
-		(ingredients.length ? `, made with ${ingredients.slice(0, 8).join(', ')}` : '') +
-		'. Served on a plate on a rustic wooden kitchen table, natural daylight, appetizing, shallow depth of field, realistic, no text, no people.';
+	const prompt = recipeImagePrompt(title, ingredients);
 	let last: unknown;
 	for (const model of modelList(env.AI_MODEL_IMAGE, DEFAULT_IMAGE_MODELS)) {
 		try {

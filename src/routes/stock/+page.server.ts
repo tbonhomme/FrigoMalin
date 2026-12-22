@@ -56,7 +56,7 @@ export const actions: Actions = {
 		return { ok: res.merged ? `Quantité de « ${name} » mise à jour` : `« ${name} » ajouté au stock` };
 	},
 
-	quantite: async ({ request, locals, url }) => {
+	quantite: async ({ request, locals, url, platform }) => {
 		const { household, db } = requireHousehold(locals, url);
 		const form = await request.formData();
 		const id = str(form, 'id');
@@ -75,8 +75,14 @@ export const actions: Actions = {
 		if (!Number.isFinite(next)) return fail(400, { message: 'Quantité invalide' });
 		next = round(Math.max(0, next));
 
+		// Quantité saisie à zéro : l'article est épuisé, il quitte le stock
+		if (next === 0 && set != null && set !== '') {
+			await db.delete(stockItems).where(eq(stockItems.id, id));
+			await deletePhoto(platform?.env.BUCKET, item.photoKey);
+			return { ok: `« ${item.name} » épuisé, retiré du stock` };
+		}
 		await db.update(stockItems).set({ quantity: next, updatedAt: new Date() }).where(eq(stockItems.id, id));
-		return {};
+		return set != null && set !== '' ? { ok: `Quantité de « ${item.name} » mise à jour` } : {};
 	},
 
 	modifier: async ({ request, locals, url }) => {
