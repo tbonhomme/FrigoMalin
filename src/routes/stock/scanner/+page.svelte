@@ -28,6 +28,8 @@
 	let manualCode = $state('');
 	let product = $state<Product | null>(null);
 	let zone = $state('frigo');
+	/** Zone choisie à la main avant de scanner : elle prime sur la zone proposée */
+	let zoneChosen = $state(false);
 	/** « prix » : comparer les prix en magasin sans ajouter au stock */
 	let mode = $state<'stock' | 'prix'>(page.url.searchParams.get('mode') === 'prix' ? 'prix' : 'stock');
 
@@ -168,7 +170,7 @@
 	{#if mode === 'stock'}
 		<label class="zone-pick">
 			Ranger dans
-			<select bind:value={zone}>
+			<select bind:value={zone} onchange={() => (zoneChosen = true)}>
 				<option value="frigo">Frigo</option>
 				<option value="congelateur">Congélateur</option>
 				<option value="sec">Stock sec</option>
@@ -220,6 +222,7 @@
 						quantity={product.unit === 'piece' ? 1 : (product.quantity ?? 1)}
 						unit={product.unit === 'piece' ? 'piece' : (product.unit ?? 'piece')}
 						{zone}
+						autoZone={!zoneChosen}
 						barcode={product.barcode}
 						photoUrl={product.imageUrl}
 						onsaved={saved}

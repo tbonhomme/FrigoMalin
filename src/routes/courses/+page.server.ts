@@ -26,6 +26,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			unit: i.unit,
 			zone: i.zone,
 			checked: i.checked,
+			later: i.later,
 			source: i.source
 		})),
 		ranges: {
@@ -50,6 +51,7 @@ export const actions: Actions = {
 		const name = str(form, 'name', 120);
 		if (!name) return fail(400, { message: "Indiquez l'article à acheter" });
 		const q = quantityOf(form);
+		const later = form.get('later') === '1';
 		await db.insert(shoppingItems).values({
 			id: crypto.randomUUID(),
 			householdId: household.id,
@@ -58,6 +60,7 @@ export const actions: Actions = {
 			quantity: q && q.quantity > 0 ? q.quantity : null,
 			unit: q?.unit ?? 'piece',
 			zone: zoneOf(form.get('zone')),
+			later,
 			source: 'manuel'
 		});
 		return {};
@@ -67,6 +70,14 @@ export const actions: Actions = {
 		const item = await own(db, household.id, str(await request.formData(), 'id'));
 		if (!item) return fail(404, { message: 'Article introuvable' });
 		await db.update(shoppingItems).set({ checked: !item.checked }).where(eq(shoppingItems.id, item.id));
+		return {};
+	},
+	/** « À acheter prochainement » : met l'article de côté, ou le remet dans les courses */
+	plustard: async ({ request, locals, url }) => {
+		const { household, db } = requireHousehold(locals, url);
+		const item = await own(db, household.id, str(await request.formData(), 'id'));
+		if (!item) return fail(404, { message: 'Article introuvable' });
+		await db.update(shoppingItems).set({ later: !item.later, checked: false }).where(eq(shoppingItems.id, item.id));
 		return {};
 	},
 	zone: async ({ request, locals, url }) => {
@@ -89,7 +100,9 @@ export const actions: Actions = {
 		const checked = await db
 			.select()
 			.from(shoppingItems)
-			.where(and(eq(shoppingItems.householdId, household.id), eq(shoppingItems.checked, true)));
+			.where(
+				and(eq(shoppingItems.householdId, household.id), eq(shoppingItems.checked, true), eq(shoppingItems.later, false))
+			);
 		if (!checked.length) return fail(400, { message: 'Cochez d’abord les articles achetés' });
 		for (const item of checked) {
 			await addToStock(db, household.id, {
@@ -101,7 +114,9 @@ export const actions: Actions = {
 		}
 		await db
 			.delete(shoppingItems)
-			.where(and(eq(shoppingItems.householdId, household.id), eq(shoppingItems.checked, true)));
+			.where(
+				and(eq(shoppingItems.householdId, household.id), eq(shoppingItems.checked, true), eq(shoppingItems.later, false))
+			);
 		return { ok: `${checked.length} article(s) rangé(s) dans le stock 🎉` };
 	},
 	generer: async ({ request, locals, url }) => {

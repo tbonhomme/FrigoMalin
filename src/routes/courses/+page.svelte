@@ -8,11 +8,15 @@
 	import X from '@lucide/svelte/icons/x';
 	import Refrigerator from '@lucide/svelte/icons/refrigerator';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import Clock from '@lucide/svelte/icons/clock';
+	import Undo2 from '@lucide/svelte/icons/undo-2';
 
 	let { data, form } = $props();
 
-	const todo = $derived(data.items.filter((i) => !i.checked));
-	const done = $derived(data.items.filter((i) => i.checked));
+	const current = $derived(data.items.filter((i) => !i.later));
+	const todo = $derived(current.filter((i) => !i.checked));
+	const done = $derived(current.filter((i) => i.checked));
+	const later = $derived(data.items.filter((i) => i.later));
 
 	// Liste partagée : on se resynchronise régulièrement pour voir les achats des autres membres
 	onMount(() => {
@@ -58,9 +62,15 @@
 			{#each Object.entries(ZONE_LABELS) as [value, label] (value)}<option {value}>{label}</option>{/each}
 		</select>
 		<button class="btn btn-primary btn-icon" aria-label="Ajouter"><Plus size={18} /></button>
+		<label class="later-opt small">
+			<input type="checkbox" name="later" value="1" /> À acheter prochainement
+		</label>
 	</form>
 
 	<section class="card">
+		{#if current.length === 0 && later.length}
+			<p class="empty">Rien à acheter pour l'instant. Les articles mis de côté sont plus bas.</p>
+		{/if}
 		{#if data.items.length === 0}
 			<p class="empty">La liste est vide. Planifiez des repas puis générez la liste, ou ajoutez des articles à la main.</p>
 		{/if}
@@ -83,6 +93,12 @@
 							{#each Object.entries(ZONE_LABELS) as [value, label] (value)}<option {value}>{label}</option>{/each}
 						</select>
 					</form>
+					{#if !item.checked}
+						<form method="POST" action="?/plustard" use:enhance>
+							<input type="hidden" name="id" value={item.id} />
+							<button class="btn btn-icon btn-ghost" title="À acheter prochainement" aria-label="Mettre {item.name} de côté : à acheter prochainement"><Clock size={16} /></button>
+						</form>
+					{/if}
 					<form method="POST" action="?/supprimer" use:enhance>
 						<input type="hidden" name="id" value={item.id} />
 						<button class="btn btn-icon btn-ghost" aria-label="Supprimer {item.name}"><X size={16} /></button>
@@ -91,6 +107,31 @@
 			{/each}
 		</ul>
 	</section>
+
+	{#if later.length}
+		<section class="card stack later">
+			<h2 class="row"><Clock size={20} strokeWidth={1.75} /> À acheter prochainement <span class="badge badge-neutral">{later.length}</span></h2>
+			<p class="muted small">Articles mis de côté pour une prochaine fois. Remettez-les dans la liste le jour des courses.</p>
+			<ul class="list">
+				{#each later as item (item.id)}
+					<li>
+						<div class="name">
+							<span>{item.name}</span>
+							{#if item.quantity != null}<span class="muted num small">{formatQuantity(item.quantity, item.unit)}</span>{/if}
+						</div>
+						<form method="POST" action="?/plustard" use:enhance>
+							<input type="hidden" name="id" value={item.id} />
+							<button class="btn btn-sm" aria-label="Remettre {item.name} dans la liste de courses"><Undo2 size={16} /> Dans la liste</button>
+						</form>
+						<form method="POST" action="?/supprimer" use:enhance>
+							<input type="hidden" name="id" value={item.id} />
+							<button class="btn btn-icon btn-ghost" aria-label="Supprimer {item.name}"><X size={16} /></button>
+						</form>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 
 	{#if done.length}
 		<form method="POST" action="?/ranger" use:enhance class="sticky">
@@ -123,6 +164,17 @@
 		.add select[name='zone'] {
 			grid-column: 2 / 4;
 		}
+	}
+	.later-opt {
+		grid-column: 1 / -1;
+		flex-direction: row;
+		align-items: center;
+		gap: 0.4rem;
+		font-weight: 400;
+		color: var(--text-muted);
+	}
+	.later {
+		background: var(--bg-app);
 	}
 	.list {
 		list-style: none;

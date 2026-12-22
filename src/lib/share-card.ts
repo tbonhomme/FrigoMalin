@@ -17,6 +17,8 @@ export interface ShareRecipe {
 	servings: number;
 	ingredients: { label: string }[];
 	steps: string[];
+	/** Image du plat (créée par l'IA), facultative */
+	image?: string | null;
 }
 
 /** Couleurs fixes de la charte (version claire), indépendantes du thème du foyer. */
@@ -81,9 +83,21 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 	ctx.roundRect(x, y, w, h, r);
 }
 
+/** Dessine une image en la recadrant pour remplir le rectangle (comme object-fit: cover), coins arrondis */
+function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number, r: number) {
+	const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+	const sw = w / scale;
+	const sh = h / scale;
+	ctx.save();
+	roundRect(ctx, x, y, w, h, r);
+	ctx.clip();
+	ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
+	ctx.restore();
+}
+
 /** Dessine le visuel et le renvoie sous forme d'image PNG. */
 export async function renderShareCard(recipe: ShareRecipe, format: ShareFormat): Promise<Blob> {
-	await loadFonts();
+	const [, photo] = await Promise.all([loadFonts(), recipe.image ? loadImage(recipe.image) : null]);
 	const { width: W, height: H } = SHARE_FORMATS[format];
 	const canvas = document.createElement('canvas');
 	canvas.width = W;
@@ -131,6 +145,13 @@ export async function renderShareCard(recipe: ShareRecipe, format: ShareFormat):
 	titleLines.forEach((l, i) => ctx.fillText(l, M + 48, y + 100 + titleLH * (i + 1) - 14));
 	y += headerH + 32;
 
+	// Story : grande image du plat sous le titre
+	if (photo && story) {
+		const ph = 560;
+		drawCover(ctx, photo, M, y, W - 2 * M, ph, 36);
+		y += ph + 32;
+	}
+
 	// Carte blanche du contenu
 	const footerH = 150;
 	const cardBottom = H - (story ? 140 : M) - footerH;
@@ -146,7 +167,10 @@ export async function renderShareCard(recipe: ShareRecipe, format: ShareFormat):
 
 	const pad = 48;
 	const left = M + pad;
-	const innerW = W - 2 * M - 2 * pad;
+	// Carré : l'image du plat occupe la droite de la carte
+	const side = photo && !story ? Math.min(cardH - 2 * pad, 400) : 0;
+	if (side > 0) drawCover(ctx, photo!, W - M - pad - side, y + pad, side, side, 28);
+	const innerW = W - 2 * M - 2 * pad - (side ? side + 40 : 0);
 	let cy = y + pad + 40;
 
 	ctx.fillStyle = C.primaryText;
@@ -162,7 +186,7 @@ export async function renderShareCard(recipe: ShareRecipe, format: ShareFormat):
 	// Les étapes ne tiennent que dans le format story
 	const stepsReserve = story && recipe.steps.length ? Math.round(cardH * 0.45) : 0;
 	const ingBottom = y + cardH - pad - stepsReserve;
-	const twoCols = recipe.ingredients.length > (story ? 7 : 6);
+	const twoCols = !side && recipe.ingredients.length > (story ? 7 : 6);
 	const colW = twoCols ? (innerW - 32) / 2 : innerW;
 	const lineH = 50;
 	ctx.font = `400 32px ${BODY}`;
