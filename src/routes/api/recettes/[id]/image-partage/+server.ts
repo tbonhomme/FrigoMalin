@@ -39,7 +39,8 @@ export const POST: RequestHandler = async ({ request, locals, platform, params }
 			env,
 			recipe.title,
 			recipe.ingredients.map((i) => i.name),
-			aiUsageRecorder(db, platform, { householdId: household.id, userId: user.id }, 'image')
+			aiUsageRecorder(db, platform, { householdId: household.id, userId: user.id }, 'image'),
+			(recipe.steps ?? '').split('\n').filter(Boolean)
 		);
 		await bucket.put(key, jpeg, {
 			httpMetadata: { contentType: 'image/jpeg', cacheControl: 'private, max-age=31536000, immutable' },

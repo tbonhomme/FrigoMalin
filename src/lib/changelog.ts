@@ -25,6 +25,19 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-image-plat-fini',
+		version: '1.17',
+		date: '2026-12-22',
+		title: 'Des images IA qui ressemblent au plat',
+		summary: "L'image créée par l'IA montre le plat fini, comme un parmentier gratiné, et non ses ingrédients en vrac.",
+		changes: [
+			{
+				kind: 'amelioration',
+				text: "Avant de dessiner, l'IA imagine l'aspect du plat fini à partir du titre, des ingrédients et des étapes."
+			}
+		]
+	},
+	{
 		id: '2026-12-22-nouveautes-reparee',
 		version: '1.16.1',
 		date: '2026-12-22',

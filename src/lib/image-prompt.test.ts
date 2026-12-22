@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recipeImagePrompt, translateIngredient } from './image-prompt';
+import { cleanDishDescription, recipeImagePrompt, translateIngredient } from './image-prompt';
 
 describe('translateIngredient', () => {
 	it('traduit les ingrédients courants', () => {
@@ -19,5 +19,20 @@ describe('recipeImagePrompt', () => {
 		expect(p).toContain('zucchini, crème fraîche, eggs');
 		expect(p).not.toMatch(/\bSel\b|\bPoivre\b/);
 		expect(p).toContain('Gratin de courgettes');
+	});
+});
+
+describe('image du plat fini', () => {
+	it('commence par la description du plat quand elle existe', () => {
+		const dish = 'a golden mashed potato gratin baked over crumbled black pudding, in a white ceramic dish.';
+		const p = recipeImagePrompt('Parmentier de boudin noir', ['Pommes de terre', 'Boudins noirs', 'Beurre'], dish);
+		expect(p.startsWith(`Professional food photography of ${dish}`)).toBe(true);
+		expect(p).toContain('Parmentier de boudin noir');
+		expect(p).toContain('potatoes');
+	});
+	it('nettoie la description renvoyée par le modèle', () => {
+		expect(cleanDishDescription('<think>hmm</think>\n"A creamy soup\nin a bowl."')).toBe('A creamy soup in a bowl.');
+		expect(cleanDishDescription('ok')).toBeNull();
+		expect(cleanDishDescription(undefined)).toBeNull();
 	});
 });

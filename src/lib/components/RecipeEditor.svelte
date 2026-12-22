@@ -100,6 +100,7 @@
 		bind:photoKey={recipe.photoKey}
 		title={recipe.title}
 		ingredients={recipe.ingredients.map((i) => i.name).filter(Boolean)}
+		steps={stepsText.split('\n').filter((s) => s.trim())}
 		pending={photoPending}
 	/>
 

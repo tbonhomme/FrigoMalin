@@ -119,7 +119,24 @@ export function translateIngredient(name: string): string {
 	return name.trim();
 }
 
-export function recipeImagePrompt(title: string, ingredients: string[]): string {
+/** Nettoie la description du plat fini renvoyée par le modèle texte (une ligne, sans guillemets) */
+export function cleanDishDescription(text: string | null | undefined): string | null {
+	const d = String(text ?? '')
+		.replace(/<think>[\s\S]*?<\/think>/g, '')
+		.replace(/[\r\n]+/g, ' ')
+		.replace(/^["'\s]+|["'\s]+$/g, '')
+		.replace(/\s{2,}/g, ' ')
+		.trim();
+	return d.length >= 15 ? d.slice(0, 500) : null;
+}
+
+/**
+ * Consigne pour l'image. Avec `dish` (aspect du plat fini, décrit en anglais par le
+ * modèle texte), l'image montre le vrai plat : un parmentier est un gratin de purée,
+ * pas des pommes de terre en morceaux. Sans description, on retombe sur le titre et
+ * les ingrédients.
+ */
+export function recipeImagePrompt(title: string, ingredients: string[], dish?: string | null): string {
 	const visible = [
 		...new Set(
 			ingredients
@@ -128,11 +145,20 @@ export function recipeImagePrompt(title: string, ingredients: string[]): string 
 				.map(translateIngredient)
 		)
 	].slice(0, 10);
+	const name = title.slice(0, 120);
+	const style =
+		' Natural daylight, appetizing, realistic, sharp focus, no text, no people, no raw ingredients scattered around.';
+	if (dish) {
+		return (
+			`Professional food photography of ${dish} This is the French home-cooked dish "${name}", shown finished and ready to eat.` +
+			(visible.length ? ` It is made with ${visible.join(', ')}.` : '') +
+			style
+		);
+	}
 	return (
-		`Professional overhead food photography of the French home-cooked dish "${title.slice(0, 120)}".` +
-		(visible.length
-			? ` The dish clearly shows its ingredients: ${visible.join(', ')}. Each of these ingredients is recognizable on the plate, and a few of them are also placed raw next to the plate.`
-			: '') +
-		' Served on a plate on a rustic wooden kitchen table, natural daylight, appetizing, realistic, sharp focus, no text, no people, no other ingredients than those listed.'
+		`Professional food photography of the finished French home-cooked dish "${name}", as it is traditionally served.` +
+		(visible.length ? ` It is made with ${visible.join(', ')}.` : '') +
+		' On a rustic wooden kitchen table.' +
+		style
 	);
 }
