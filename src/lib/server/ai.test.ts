@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AiError, callUsage, extractJson, friendlyAiError } from './ai';
+import { AiError, callUsage, extractJson, friendlyAiError, aiResponseText } from './ai';
 
 describe('friendlyAiError', () => {
 	it('traduit le refus de l’offre gratuite', () => {
@@ -42,5 +42,21 @@ describe('callUsage', () => {
 		expect(c.measured).toBe(false);
 		expect(c.inputTokens).toBe(1 + 1500);
 		expect(c.outputTokens).toBe(2);
+	});
+});
+
+describe('aiResponseText', () => {
+	it('lit les différents formats de réponse', () => {
+		expect(aiResponseText({ response: '{"a":1}' })).toBe('{"a":1}');
+		expect(aiResponseText({ choices: [{ message: { content: 'ok' } }] })).toBe('ok');
+		expect(aiResponseText({ response: { title: 'x' } })).toBe('{"title":"x"}');
+	});
+	it('se rabat sur la réflexion quand la réponse finale est vide', () => {
+		const res = { choices: [{ message: { content: null, reasoning_content: 'Voici : {"title":"Gratin"}' } }] };
+		expect(aiResponseText(res)).toBe('Voici : {"title":"Gratin"}');
+	});
+	it('null si rien d’exploitable', () => {
+		expect(aiResponseText({ choices: [{ message: { content: '  ', reasoning_content: 'je réfléchis…' } }] })).toBeNull();
+		expect(aiResponseText(null)).toBeNull();
 	});
 });
