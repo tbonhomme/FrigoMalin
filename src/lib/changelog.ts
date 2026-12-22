@@ -25,6 +25,18 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-creer-sa-famille',
+		version: '1.22',
+		date: '2026-12-22',
+		title: 'Créez votre famille gratuitement',
+		summary: 'Chacun peut créer sa famille, validée ensuite par le superutilisateur, et l’accueil adopte de nouvelles tuiles plus lisibles.',
+		changes: [
+			{ kind: 'nouveau', text: 'Bouton « Créer sa famille gratuitement » : nom de la famille, prénom, e-mail et mot de passe, sans code d’accès. Chaque nouvelle famille est validée par le superutilisateur.' },
+			{ kind: 'amelioration', text: 'Admin : « Inviter un membre de la famille par e-mail » envoie un lien qui fait rejoindre directement votre famille.' },
+			{ kind: 'amelioration', text: 'Nouvelles tuiles d’accueil : un rond de couleur par fonction, un titre et une ligne d’info.' }
+		]
+	},
+	{
 		id: '2026-12-22-familles',
 		version: '1.21',
 		date: '2026-12-22',
@@ -32,7 +44,7 @@ export const CHANGELOG: ChangelogEntry[] = [
 		summary: 'Si un foyer doit être fermé, ses membres sont prévenus dans l’appli et par e-mail, avec la date prévue.',
 		changes: [
 			{ kind: 'nouveau', text: 'Bandeau « Fermeture prévue » dans l’appli d’un foyer prévenu, avec un bouton pour répondre.' },
-			{ kind: 'nouveau', text: 'Admin : liste de toutes les familles pour le propriétaire de l’appli, préavis puis suppression.' },
+			{ kind: 'nouveau', text: 'Admin : liste de toutes les familles pour le superutilisateur, préavis puis suppression.' },
 			{ kind: 'amelioration', text: 'La page Confidentialité explique la fermeture d’un foyer et ce que l’éditeur en voit.' }
 		]
 	},

@@ -50,6 +50,13 @@
       "when": 1797957889641,
       "tag": "0006_household_closure",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797959098615,
+      "tag": "0007_household_pending",
+      "breakpoints": true
     }
   ]
 }

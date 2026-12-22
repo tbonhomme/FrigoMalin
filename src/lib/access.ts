@@ -1,39 +1,24 @@
 /**
- * Accès sur demande : l'inscription libre est fermée le temps de décider si
- * l'appli sera gratuite ou payante. Les nouveaux venus écrivent à cette
- * adresse et reçoivent un code d'accès (secret SIGNUP_CODE côté Cloudflare).
- * Les personnes invitées dans un foyer existant n'ont pas besoin de code.
+ * Inscription libre : chacun peut créer sa famille gratuitement depuis
+ * l'accueil. Le chef de famille invite ensuite les siens depuis l'Admin, avec
+ * un lien d'inscription propre à son foyer.
  */
 export const ACCESS_EMAIL = 'contact@thomasbonhomme.tech';
 
-/**
- * Code de l'offre de bienvenue, envoyé dans les invitations par e-mail depuis l'Admin.
- * Il ouvre l'inscription comme le code d'accès (SIGNUP_CODE).
- */
-export const WELCOME_CODE = 'OFFRE_DE_BIENVENUE';
-
-/** E-mail d'invitation prêt à envoyer depuis la messagerie de l'administrateur */
-export function welcomeInviteMailto(origin: string, to: string, firstName = '', from = '') {
-	const link = `${origin}/inscription?code=${WELCOME_CODE}&email=${encodeURIComponent(to)}`;
+/** E-mail d'invitation dans le foyer, prêt à envoyer depuis la messagerie du chef de famille */
+export function familyInviteMailto(link: string, to: string, householdName: string, firstName = '', from = '') {
 	const body = [
 		`Bonjour${firstName ? ` ${firstName}` : ''},`,
 		'',
-		"Je t'invite à essayer FrigoMalin, l'appli anti-gaspi qui suit le stock du frigo et des placards, propose des recettes avec ce qu'on a et prépare la liste de courses.",
+		`Je t'invite à rejoindre notre famille « ${householdName} » sur FrigoMalin, l'appli anti-gaspi qui suit le stock du frigo et des placards, propose des recettes avec ce qu'on a et prépare la liste de courses.`,
 		'',
-		'Pour créer ton compte, ouvre ce lien :',
+		'Pour créer ton compte et nous rejoindre, ouvre ce lien :',
 		link,
-		'',
-		`Ton code offre de bienvenue : ${WELCOME_CODE}`,
-		'(il est déjà rempli si tu passes par le lien)',
 		'',
 		'À bientôt !',
 		from
 	]
 		.join('\n')
 		.trimEnd();
-	return `mailto:${to}?subject=${encodeURIComponent('Ton invitation à FrigoMalin 🎁')}&body=${encodeURIComponent(body)}`;
+	return `mailto:${to}?subject=${encodeURIComponent(`Rejoins la famille ${householdName} sur FrigoMalin 🏠`)}&body=${encodeURIComponent(body)}`;
 }
-
-export const ACCESS_MAILTO =
-	`mailto:${ACCESS_EMAIL}?subject=${encodeURIComponent("Demande d'accès à FrigoMalin")}` +
-	`&body=${encodeURIComponent("Bonjour,\n\nJe souhaiterais utiliser FrigoMalin.\n\nMerci !")}`;

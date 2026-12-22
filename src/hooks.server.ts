@@ -1,7 +1,9 @@
-import { error, type Handle } from '@sveltejs/kit';
+import { error, redirect, type Handle } from '@sveltejs/kit';
 import { createDb } from '$lib/server/db';
 import { ensureMigrated } from '$lib/server/db/migrate';
 import { SESSION_COOKIE, loadSession } from '$lib/server/auth';
+
+const PENDING_ALLOWED = ['/en-attente', '/foyer', '/deconnexion', '/confidentialite', '/credits', '/nouveautes', '/manifest.webmanifest'];
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const env = event.platform?.env;
@@ -24,6 +26,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 		} else {
 			event.cookies.delete(SESSION_COOKIE, { path: '/' });
 		}
+	}
+
+	// Famille pas encore validée par le superutilisateur : seule la page d'attente (et le compte) reste accessible
+	if (event.locals.household?.pendingSince && !PENDING_ALLOWED.some((p) => event.url.pathname === p || event.url.pathname.startsWith(`${p}/`))) {
+		if (event.request.method === 'GET' && !event.url.pathname.startsWith('/api/')) redirect(303, '/en-attente');
+		error(403, 'Votre famille attend la validation de son inscription');
 	}
 
 	return resolve(event);

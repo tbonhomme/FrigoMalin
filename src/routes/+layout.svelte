@@ -56,7 +56,7 @@
 			<img src="/icon-192.png" alt="" width="34" height="34" />
 			<Wordmark />
 		</a>
-		{#if data.user && data.household}
+		{#if data.user && data.household && !data.household.pendingSince}
 			<nav class="nav-desktop" aria-label="Navigation principale">
 				{#each nav as item (item.href)}
 					<a href={item.href} class:active={isActive(item.href)} aria-current={isActive(item.href) ? 'page' : undefined}>
@@ -83,11 +83,11 @@
 		{/if}
 	</header>
 
-	<main class:with-tabbar={data.user && data.household}>
+	<main class:with-tabbar={data.user && data.household && !data.household.pendingSince}>
 		{#if data.household?.demoExpiresAt}
 			<form class="demo-banner" method="POST" action="/demo?/quitter">
 				<span><strong>Mode démo</strong> : données fictives, effacées automatiquement sous 24 h.</span>
-				<button class="btn btn-sm btn-accent">Demander un accès</button>
+				<button class="btn btn-sm btn-accent">Créer ma famille</button>
 			</form>
 		{/if}
 		{#if data.household?.closureAt}
@@ -108,7 +108,7 @@
 		</footer>
 	</main>
 
-	{#if data.user && data.household}
+	{#if data.user && data.household && !data.household.pendingSince}
 		<nav class="tabbar" aria-label="Navigation principale">
 			{#each nav as item (item.href)}
 				<a href={item.href} class:active={isActive(item.href)} aria-current={isActive(item.href) ? 'page' : undefined}>

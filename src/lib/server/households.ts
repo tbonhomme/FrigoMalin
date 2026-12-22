@@ -2,10 +2,11 @@ import { and, eq, gt, isNull } from 'drizzle-orm';
 import type { Database } from './db';
 import { householdInvitations, households, memberships } from './db/schema';
 
-export async function createHousehold(db: Database, userId: string, name: string) {
+/** Crée une famille dont l'utilisateur est administrateur ; `pending` = à valider par le superutilisateur */
+export async function createHousehold(db: Database, userId: string, name: string, pending = false) {
 	const id = crypto.randomUUID();
 	await db.batch([
-		db.insert(households).values({ id, name }),
+		db.insert(households).values({ id, name, pendingSince: pending ? new Date() : null }),
 		db.insert(memberships).values({ userId, householdId: id, role: 'admin' })
 	]);
 	return id;

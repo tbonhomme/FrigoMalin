@@ -17,6 +17,8 @@ declare global {
 				demoExpiresAt: string | null;
 				/** Fermeture annoncée par le propriétaire de l'appli (date ISO et message) */
 				closureAt: string | null;
+				/** Famille en attente de validation par le superutilisateur (date ISO) */
+				pendingSince: string | null;
 				closureMessage: string | null;
 			} | null;
 		}
@@ -30,8 +32,6 @@ declare global {
 				AI_MODEL_TEXT?: string;
 				AI_MODEL_IMAGE?: string;
 				OFF_USER_AGENT?: string;
-				/** Code d'accès à l'inscription (secret Cloudflare) ; absent = inscription fermée */
-				SIGNUP_CODE?: string;
 				/** Adresses du propriétaire de l'appli (secret Cloudflare), seules à voir toutes les familles */
 				OWNER_EMAILS?: string;
 			};

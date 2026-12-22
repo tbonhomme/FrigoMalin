@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import Users from '@lucide/svelte/icons/users';
 	import LogOut from '@lucide/svelte/icons/log-out';
+	import Crown from '@lucide/svelte/icons/crown';
 
 	let { data, form } = $props();
 </script>
@@ -10,6 +11,13 @@
 
 <div class="stack page">
 	<h1>Bonjour {data.user?.name} 👋</h1>
+
+	{#if data.isSuperuser}
+		<a class="card superuser" href="/admin/familles">
+			<Crown size={22} />
+			<span><strong>Superutilisateur</strong><span class="muted small">Toutes les familles de l'appli : prévenir, supprimer</span></span>
+		</a>
+	{/if}
 
 	{#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
 
@@ -21,7 +29,7 @@
 					<div class="row">
 						<Users size={18} strokeWidth={1.75} />
 						<strong>{h.name}</strong>
-						<span class="badge {h.role === 'admin' ? '' : 'badge-neutral'}">{h.role === 'admin' ? 'Administrateur' : 'Membre'}</span>
+						<span class="badge {h.role === 'admin' ? '' : 'badge-neutral'}">{h.role === 'admin' ? 'Administrateur famille' : 'Membre'}</span>
 					</div>
 					{#if data.household?.id === h.id}
 						<span class="badge badge-accent">Foyer actif</span>
@@ -91,5 +99,17 @@
 	}
 	.danger-zone[open] summary {
 		margin-bottom: 0.75rem;
+	}
+	.superuser {
+		display: flex;
+		gap: 0.75rem;
+		align-items: center;
+		text-decoration: none;
+		color: inherit;
+		border-left: 4px solid var(--accent);
+	}
+	.superuser > span {
+		display: flex;
+		flex-direction: column;
 	}
 </style>
