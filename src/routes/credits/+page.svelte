@@ -26,6 +26,13 @@
 					use: 'Comparaison des prix entre enseignes',
 					license: 'Licence ODbL',
 					url: 'https://prices.openfoodfacts.org'
+				},
+				{
+					name: 'Wikimedia Commons',
+					by: 'Fondation Wikimedia et les photographes contributeurs',
+					use: 'Photos libres de droits pour les recettes (auteur et licence affichés avec chaque photo)',
+					license: 'Licences libres propres à chaque photo (CC0, CC BY, CC BY-SA, domaine public)',
+					url: 'https://commons.wikimedia.org'
 				}
 			]
 		},

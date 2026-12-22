@@ -17,13 +17,15 @@
 
 	let { recipe, recipeId }: { recipe: ShareRecipe; recipeId?: string } = $props();
 
-	/** Image du plat créée par l'IA (jamais la photo du magazine) */
+	/** Photo du plat : celle du foyer, une photo libre ou une image IA (jamais la page du magazine) */
 	let withImage = $state(true);
 	let image = $state<string | null>(null);
+	let imageCredit = $state<string | null>(null);
+	let imageKind = $state<'ia' | 'perso' | 'libre' | null>(null);
 	let imageBusy = $state(false);
 	let imageError = $state<string | null>(null);
 
-	async function fetchImage(regenerer = false) {
+	async function fetchImage(regenerer = false, ia = false) {
 		if (!recipeId) return;
 		imageBusy = true;
 		imageError = null;
@@ -31,11 +33,18 @@
 			const res = await fetch(`/api/recettes/${recipeId}/image-partage`, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ regenerer })
+				body: JSON.stringify({ regenerer, ia })
 			});
-			const data = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
+			const data = (await res.json().catch(() => ({}))) as {
+				url?: string;
+				credit?: string | null;
+				kind?: 'ia' | 'perso' | 'libre';
+				message?: string;
+			};
 			if (!res.ok || !data.url) throw new Error(data.message ?? "L'image IA n'a pas pu être créée");
 			image = data.url;
+			imageCredit = data.credit ?? null;
+			imageKind = data.kind ?? 'ia';
 		} catch (e) {
 			imageError = `${e instanceof Error ? e.message : "L'image IA n'a pas pu être créée"} Le visuel est proposé sans image.`;
 		} finally {
@@ -50,7 +59,9 @@
 	}
 
 	async function newImage() {
-		await fetchImage(true);
+		// Photo du foyer ou photo libre : on passe à l'image IA ; image IA : on en crée une autre
+		if (imageKind === 'ia') await fetchImage(true);
+		else await fetchImage(false, true);
 		generate();
 	}
 
@@ -66,7 +77,7 @@
 		busy = true;
 		message = null;
 		try {
-			const b = await renderShareCard({ ...recipe, image: withImage ? image : null }, format);
+			const b = await renderShareCard({ ...recipe, image: withImage ? image : null, imageCredit: withImage ? imageCredit : null }, format);
 			if (previewUrl) URL.revokeObjectURL(previewUrl);
 			blob = b;
 			previewUrl = URL.createObjectURL(b);
@@ -156,13 +167,16 @@
 			<div class="row img-tools">
 				<label class="inline small">
 					<input type="checkbox" checked={withImage} onchange={toggleImage} disabled={imageBusy} />
-					<Sparkles size={14} /> Image du plat créée par l'IA
+					<Sparkles size={14} /> Photo du plat
 				</label>
 				{#if withImage && image && !imageBusy}
-					<button type="button" class="btn btn-sm btn-ghost" onclick={newImage}><RefreshCw size={14} /> Autre image</button>
+					<button type="button" class="btn btn-sm btn-ghost" onclick={newImage}>
+						<RefreshCw size={14} />
+						{imageKind === 'ia' ? 'Autre image IA' : "Image IA à la place"}
+					</button>
 				{/if}
 			</div>
-			{#if imageBusy}<p class="small muted" role="status">L'IA prépare une image du plat… (quelques secondes)</p>{/if}
+			{#if imageBusy}<p class="small muted" role="status">Préparation de la photo du plat… (quelques secondes si l'IA la crée)</p>{/if}
 			{#if imageError}<p class="small" role="alert">{imageError}</p>{/if}
 		{/if}
 
@@ -186,8 +200,8 @@
 			<button class="btn btn-ghost" onclick={copyCaption}><Copy size={18} /> Copier le texte</button>
 		</div>
 		<p class="small muted">
-			Le visuel est assemblé sur votre appareil. La photo du magazine n'est jamais reprise : l'image du plat est créée par l'IA et
-			gardée pour vos prochains partages.
+			Le visuel est assemblé sur votre appareil. Il reprend votre photo ou la photo libre choisie (avec son auteur), sinon une
+			image créée par l'IA. La page du magazine n'est jamais reprise.
 		</p>
 	</div>
 </dialog>

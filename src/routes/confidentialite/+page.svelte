@@ -138,6 +138,12 @@
 				<strong>Open Prices</strong> (Open Food Facts) : pour comparer les prix, nos serveurs envoient uniquement le
 				code-barres du produit.
 			</li>
+			<li>
+				<strong>Wikimedia Commons</strong> : quand vous cherchez une photo libre de droits pour une recette, nos serveurs
+				envoient uniquement les mots recherchés. Les vignettes proposées sont affichées depuis les serveurs de Wikimedia :
+				votre navigateur leur transmet alors votre adresse IP. La photo choisie est ensuite copiée dans le stockage de votre
+				foyer.
+			</li>
 		</ul>
 	</section>
 

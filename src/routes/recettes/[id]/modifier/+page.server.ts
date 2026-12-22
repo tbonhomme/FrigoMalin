@@ -4,13 +4,16 @@ import { requireHousehold } from '$lib/server/guards';
 import { parseTagsColumn } from '$lib/recipe-tags';
 import { getRecipe, parseRecipePayload, updateRecipe } from '$lib/server/recipes';
 import { stockForPicker } from '$lib/server/stock';
+import { photoMeta } from '$lib/server/photos';
 
-export const load: PageServerLoad = async ({ locals, url, params }) => {
+export const load: PageServerLoad = async ({ locals, url, params, platform }) => {
 	const { household, db } = requireHousehold(locals, url);
 	const [recipe, stock] = await Promise.all([getRecipe(db, household.id, params.id), stockForPicker(db, household.id)]);
 	if (!recipe) error(404, 'Recette introuvable');
+	const { credit } = await photoMeta(platform?.env.BUCKET, recipe.photoKey);
 	return {
 		stock,
+		photoCredit: credit,
 		id: recipe.id,
 		recipe: {
 			title: recipe.title,

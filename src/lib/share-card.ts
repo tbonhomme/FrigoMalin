@@ -17,8 +17,10 @@ export interface ShareRecipe {
 	servings: number;
 	ingredients: { label: string }[];
 	steps: string[];
-	/** Image du plat (créée par l'IA), facultative */
+	/** Image du plat (photo du foyer, photo libre ou image IA), facultative */
 	image?: string | null;
+	/** Auteur et licence d'une photo libre, écrits sur l'image */
+	imageCredit?: string | null;
 }
 
 /** Couleurs fixes de la charte (version claire), indépendantes du thème du foyer. */
@@ -95,6 +97,24 @@ function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: numb
 	ctx.restore();
 }
 
+/** Crédit (auteur, licence) écrit en petit en bas de l'image, sur un bandeau sombre */
+function drawCredit(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, w: number, h: number, r: number) {
+	const size = 18;
+	ctx.save();
+	roundRect(ctx, x, y, w, h, r);
+	ctx.clip();
+	ctx.font = `500 ${size}px ${BODY}`;
+	const lines = wrapText(ctx, text, w - 24, 2);
+	const lh = size + 4;
+	const band = lines.length * lh + 12;
+	ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+	ctx.fillRect(x, y + h - band, w, band);
+	ctx.fillStyle = '#ffffff';
+	ctx.textBaseline = 'top';
+	lines.forEach((l, i) => ctx.fillText(l, x + 12, y + h - band + 6 + i * lh));
+	ctx.restore();
+}
+
 /** Dessine le visuel et le renvoie sous forme d'image PNG. */
 export async function renderShareCard(recipe: ShareRecipe, format: ShareFormat): Promise<Blob> {
 	const [, photo] = await Promise.all([loadFonts(), recipe.image ? loadImage(recipe.image) : null]);
@@ -149,6 +169,7 @@ export async function renderShareCard(recipe: ShareRecipe, format: ShareFormat):
 	if (photo && story) {
 		const ph = 560;
 		drawCover(ctx, photo, M, y, W - 2 * M, ph, 36);
+		if (recipe.imageCredit) drawCredit(ctx, recipe.imageCredit, M, y, W - 2 * M, ph, 36);
 		y += ph + 32;
 	}
 
@@ -169,7 +190,10 @@ export async function renderShareCard(recipe: ShareRecipe, format: ShareFormat):
 	const left = M + pad;
 	// Carré : l'image du plat occupe la droite de la carte
 	const side = photo && !story ? Math.min(cardH - 2 * pad, 400) : 0;
-	if (side > 0) drawCover(ctx, photo!, W - M - pad - side, y + pad, side, side, 28);
+	if (side > 0) {
+		drawCover(ctx, photo!, W - M - pad - side, y + pad, side, side, 28);
+		if (recipe.imageCredit) drawCredit(ctx, recipe.imageCredit, W - M - pad - side, y + pad, side, side, 28);
+	}
 	const innerW = W - 2 * M - 2 * pad - (side ? side + 40 : 0);
 	let cy = y + pad + 40;
 
