@@ -107,6 +107,7 @@
 
 	<RecipePhoto
 		bind:photoKey={recipe.photoKey}
+		bind:magazinePhotoKey={recipe.magazinePhotoKey}
 		title={recipe.title}
 		ingredients={recipe.ingredients.map((i) => i.name).filter(Boolean)}
 		steps={stepsText.split('\n').filter((s) => s.trim())}

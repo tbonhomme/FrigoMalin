@@ -10,7 +10,10 @@ export const load: PageServerLoad = async ({ locals, url, params, platform }) =>
 	const { household, db } = requireHousehold(locals, url);
 	const [recipe, stock] = await Promise.all([getRecipe(db, household.id, params.id), stockForPicker(db, household.id)]);
 	if (!recipe) error(404, 'Recette introuvable');
-	const { credit } = await photoMeta(platform?.env.BUCKET, recipe.photoKey);
+	const { credit, source } = await photoMeta(platform?.env.BUCKET, recipe.photoKey);
+	// Recettes numérisées avant cette version : leur photo est celle du magazine
+	const magazinePhotoKey =
+		recipe.magazinePhotoKey ?? (recipe.source === 'magazine' && (source === null || source === 'magazine') ? recipe.photoKey : null);
 	return {
 		stock,
 		photoCredit: credit,
@@ -22,7 +25,8 @@ export const load: PageServerLoad = async ({ locals, url, params, platform }) =>
 			ingredients: recipe.ingredients.map((i) => ({ name: i.name, quantity: i.quantity, unit: i.unit })),
 			source: recipe.source,
 			tags: parseTagsColumn(recipe.tags),
-			photoKey: recipe.photoKey
+			photoKey: recipe.photoKey,
+			magazinePhotoKey
 		}
 	};
 };

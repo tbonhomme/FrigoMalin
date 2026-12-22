@@ -36,7 +36,8 @@ export function parseRecipePayload(raw: unknown): RecipeInput | string {
 		steps,
 		source,
 		tags: normalizeTags(data.tags),
-		photoKey: typeof data.photoKey === 'string' ? data.photoKey : null
+		photoKey: typeof data.photoKey === 'string' ? data.photoKey : null,
+		magazinePhotoKey: typeof data.magazinePhotoKey === 'string' ? data.magazinePhotoKey : null
 	};
 }
 
@@ -68,6 +69,7 @@ export async function createRecipe(db: Database, householdId: string, userId: st
 			source: input.source ?? 'manuel',
 			tags: JSON.stringify(normalizeTags(input.tags)),
 			photoKey: ownedPhotoKey(householdId, 'recettes', input.photoKey),
+			magazinePhotoKey: ownedPhotoKey(householdId, 'recettes', input.magazinePhotoKey),
 			createdBy: userId
 		}),
 		...(rows.length ? [db.insert(recipeIngredients).values(rows)] : [])
@@ -84,11 +86,12 @@ export async function updateRecipe(
 ) {
 	const rows = ingredientRows(id, input);
 	const before = await db
-		.select({ photoKey: recipes.photoKey })
+		.select({ photoKey: recipes.photoKey, magazinePhotoKey: recipes.magazinePhotoKey })
 		.from(recipes)
 		.where(and(eq(recipes.id, id), eq(recipes.householdId, householdId)))
 		.get();
 	const photoKey = ownedPhotoKey(householdId, 'recettes', input.photoKey);
+	const magazinePhotoKey = ownedPhotoKey(householdId, 'recettes', input.magazinePhotoKey);
 	await db.batch([
 		db
 			.update(recipes)
@@ -97,13 +100,18 @@ export async function updateRecipe(
 				servings: input.servings,
 				steps: input.steps.join('\n'),
 				tags: JSON.stringify(normalizeTags(input.tags)),
-				photoKey
+				photoKey,
+				magazinePhotoKey
 			})
 			.where(and(eq(recipes.id, id), eq(recipes.householdId, householdId))),
 		db.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, id)),
 		...(rows.length ? [db.insert(recipeIngredients).values(rows)] : [])
 	]);
-	if (before?.photoKey && before.photoKey !== photoKey) await deletePhoto(bucket, before.photoKey);
+	// Une photo qui n'est plus utilisée ni comme photo ni comme photo du magazine est supprimée
+	const kept = new Set([photoKey, magazinePhotoKey]);
+	for (const old of new Set([before?.photoKey, before?.magazinePhotoKey])) {
+		if (old && !kept.has(old)) await deletePhoto(bucket, old);
+	}
 }
 
 export async function getRecipe(db: Database, householdId: string, id: string) {

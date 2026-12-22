@@ -14,6 +14,8 @@ export interface RecipeInput {
 	tags?: string[];
 	/** Clé de la photo dans R2 (null = pas de photo) */
 	photoKey?: string | null;
+	/** Photo de la page du magazine, gardée même si une autre photo est choisie */
+	magazinePhotoKey?: string | null;
 }
 
 export const RECIPE_UNITS = [

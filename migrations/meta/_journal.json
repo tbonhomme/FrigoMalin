@@ -36,6 +36,13 @@
       "when": 1797929588485,
       "tag": "0004_shopping_later",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797951873919,
+      "tag": "0005_recipe_magazine_photo",
+      "breakpoints": true
     }
   ]
 }

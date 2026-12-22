@@ -9,12 +9,11 @@ import { photoMeta, requireBucket, shareImageKey } from '$lib/server/photos';
 import { photoSrc } from '$lib/image';
 
 /**
- * Image du plat pour le visuel de partage, jamais la photo d'une page de magazine :
- * - photo de la recette prise par le foyer, photo libre de droits ou image IA :
- *   elle est reprise telle quelle, avec son crédit (auteur, licence) ;
- * - sinon (magazine, ancienne photo, pas de photo, ou `ia: true`), une image IA est
- *   générée une fois puis conservée pour les partages suivants
- *   (`regenerer: true` en crée une nouvelle).
+ * Image du plat pour le visuel de partage :
+ * - la photo choisie sur la recette (la sienne, une photo libre, celle du magazine ou
+ *   une image IA) est reprise telle quelle, avec son crédit s'il y en a un ;
+ * - sans photo, ou avec `ia: true`, une image IA est générée une fois puis conservée
+ *   pour les partages suivants (`regenerer: true` en crée une nouvelle).
  */
 export const POST: RequestHandler = async ({ request, locals, platform, params }) => {
 	if (!locals.user || !locals.household) error(401, 'Connexion requise');
@@ -27,9 +26,9 @@ export const POST: RequestHandler = async ({ request, locals, platform, params }
 	const regenerate = body.regenerer === true;
 
 	if (!regenerate && body.ia !== true) {
-		const meta = await photoMeta(bucket, recipe.photoKey);
-		if (meta.source === 'ia' || meta.source === 'perso' || meta.source === 'libre') {
-			return json({ url: photoSrc(recipe.photoKey), credit: meta.credit, kind: meta.source });
+		if (recipe.photoKey) {
+			const meta = await photoMeta(bucket, recipe.photoKey);
+			return json({ url: photoSrc(recipe.photoKey), credit: meta.credit, kind: meta.source ?? 'perso' });
 		}
 	}
 
