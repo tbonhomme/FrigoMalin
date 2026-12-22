@@ -106,8 +106,8 @@
 	</div>
 
 	<RecipePhoto
-		bind:photoKey={recipe.photoKey}
-		bind:magazinePhotoKey={recipe.magazinePhotoKey}
+		bind:photoKey={() => recipe.photoKey ?? null, (v) => (recipe.photoKey = v)}
+		bind:magazinePhotoKey={() => recipe.magazinePhotoKey ?? null, (v) => (recipe.magazinePhotoKey = v)}
 		title={recipe.title}
 		ingredients={recipe.ingredients.map((i) => i.name).filter(Boolean)}
 		steps={stepsText.split('\n').filter((s) => s.trim())}

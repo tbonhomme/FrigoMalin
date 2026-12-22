@@ -25,6 +25,17 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-nouvelle-recette',
+		version: '1.19.1',
+		date: '2026-12-22',
+		title: 'Nouvelle recette s’ouvre de nouveau',
+		summary: 'La page Nouvelle recette restait blanche depuis la 1.19. Elle s’ouvre de nouveau, et l’appli se recharge seule après une mise à jour.',
+		changes: [
+			{ kind: 'correction', text: 'Page « Nouvelle recette » blanche depuis l’arrivée de la photo du magazine.' },
+			{ kind: 'amelioration', text: 'Après une mise à jour, l’appli charge la nouvelle version au changement de page, sans rechargement forcé.' }
+		]
+	},
+	{
 		id: '2026-12-22-photo-magazine',
 		version: '1.19',
 		date: '2026-12-22',
