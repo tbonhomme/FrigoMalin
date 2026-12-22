@@ -25,6 +25,14 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-paquets',
+		version: '1.14',
+		date: '2026-12-22',
+		title: 'Plusieurs paquets d’un coup',
+		summary: 'À la saisie ou au scan, indiquez combien de paquets vous rangez.',
+		changes: [{ kind: 'nouveau', text: 'Champ « Nombre de paquets » : 3 paquets de 500 g ajoutent 1,5 kg au stock.', href: '/stock' }]
+	},
+	{
 		id: '2026-12-22-invitation-email',
 		version: '1.13',
 		date: '2026-12-22',

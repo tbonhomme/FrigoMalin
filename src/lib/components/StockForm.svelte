@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { UNIT_CHOICES } from '$lib/units';
+	import { formatQuantity, toBase, UNIT_CHOICES } from '$lib/units';
 	import { ZONE_LABELS } from '$lib/labels';
 	import { guessZone } from '$lib/zone-guess';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import { compressImage, photoSrc, uploadPhoto } from '$lib/image';
 	import Camera from '@lucide/svelte/icons/camera';
@@ -71,6 +71,16 @@
 		if (unit === 'ml' && quantity && quantity >= 1000) return { q: quantity / 1000, u: 'l' };
 		return { q: quantity ?? 1, u: unit };
 	});
+
+	// Nombre de paquets : la quantité saisie est celle d'un paquet, le stock reçoit le total
+	let qtyValue = $state<number | null>(untrack(() => initial.q));
+	let unitValue = $state(untrack(() => initial.u));
+	let packs = $state(1);
+	const total = $derived.by(() => {
+		if (!qtyValue || packs <= 1) return null;
+		const base = toBase(qtyValue * packs, unitValue);
+		return base.unit === 'piece' ? `${base.quantity} au total` : `${formatQuantity(base.quantity, base.unit)} au total`;
+	});
 </script>
 
 <form
@@ -85,9 +95,14 @@
 			if (result.type === 'success') {
 				const msg = (result.data?.ok as string) ?? 'Article ajouté';
 				formElement.reset();
+				// les champs liés sont remis à zéro par « reset » : on rétablit leurs valeurs ensuite
+				await tick();
 				photoKey = null;
 				nameValue = '';
 				zoneTouched = false;
+				packs = 1;
+				qtyValue = initial.q;
+				unitValue = initial.u;
 				onsaved?.(msg);
 				await update({ reset: false, invalidateAll: true });
 			} else if (result.type === 'failure') {
@@ -106,10 +121,21 @@
 	<label>Nom de l'article <input name="name" required maxlength="120" bind:value={nameValue} placeholder="Yaourt nature" /></label>
 
 	<div class="form-grid">
-		<label>Quantité <input name="quantity" type="number" inputmode="decimal" step="any" min="0" required value={initial.q} /></label>
+		<label>
+			Nombre de paquets
+			<span class="packs">
+				<button type="button" class="btn btn-icon" aria-label="Un paquet de moins" onclick={() => (packs = Math.max(1, packs - 1))} disabled={packs <= 1}>−</button>
+				<input name="packs" type="number" inputmode="numeric" min="1" max="99" step="1" required bind:value={packs} aria-label="Nombre de paquets" />
+				<button type="button" class="btn btn-icon" aria-label="Un paquet de plus" onclick={() => (packs = Math.min(99, (packs || 0) + 1))}>+</button>
+			</span>
+		</label>
+		<label>
+			{packs > 1 ? 'Quantité par paquet' : 'Quantité'}
+			<input name="quantity" type="number" inputmode="decimal" step="any" min="0" required bind:value={qtyValue} />
+		</label>
 		<label>
 			Unité
-			<select name="unit" value={initial.u}>
+			<select name="unit" bind:value={unitValue}>
 				{#each UNIT_CHOICES as u (u.value)}<option value={u.value}>{u.label}</option>{/each}
 			</select>
 		</label>
@@ -124,6 +150,7 @@
 		</label>
 		<label>À consommer avant <input name="expiresOn" type="date" /></label>
 	</div>
+	{#if total}<p class="small total" role="status">{packs} paquets × {qtyValue} {UNIT_CHOICES.find((u) => u.value === unitValue)?.label ?? unitValue} = <strong>{total}</strong></p>{/if}
 
 	<div class="row photo">
 		{#if photoKey || photoUrl}
@@ -143,6 +170,19 @@
 </form>
 
 <style>
+	.packs {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+	}
+	.packs input {
+		width: 4.5rem;
+		text-align: center;
+	}
+	.total {
+		margin: 0;
+		color: var(--primary-text);
+	}
 	.zone-label {
 		display: flex;
 		align-items: center;

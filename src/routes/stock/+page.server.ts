@@ -39,12 +39,14 @@ export const actions: Actions = {
 		const q = quantityOf(form);
 		if (!name) return fail(400, { message: "Le nom de l'article est obligatoire" });
 		if (!q || q.quantity <= 0) return fail(400, { message: 'Indiquez une quantité supérieure à zéro' });
+		// Plusieurs paquets identiques : la quantité saisie est celle d'un paquet
+		const packs = Math.min(Math.max(Math.round(Number(form.get('packs')) || 1), 1), 99);
 
 		const remoteUrl = str(form, 'photoUrl', 500);
 
 		const res = await addToStock(db, household.id, {
 			name,
-			quantity: q.quantity,
+			quantity: round(q.quantity * packs),
 			unit: q.unit,
 			zone: zoneOf(form.get('zone')),
 			barcode: str(form, 'barcode', 14) || null,
@@ -53,7 +55,8 @@ export const actions: Actions = {
 			expiresOn: isoDateOrNull(form.get('expiresOn'))
 		});
 		await deletePhoto(platform?.env.BUCKET, res.replacedPhoto);
-		return { ok: res.merged ? `Quantité de « ${name} » mise à jour` : `« ${name} » ajouté au stock` };
+		const what = packs > 1 ? `${packs} paquets de « ${name} »` : `« ${name} »`;
+		return { ok: res.merged ? `${what} ajouté${packs > 1 ? 's' : ''} : quantité mise à jour` : `${what} ajouté${packs > 1 ? 's' : ''} au stock` };
 	},
 
 	quantite: async ({ request, locals, url, platform }) => {
