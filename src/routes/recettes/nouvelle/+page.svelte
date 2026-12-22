@@ -3,8 +3,11 @@
 	import type { RecipeInput } from '$lib/recipe-types';
 	import Camera from '@lucide/svelte/icons/camera';
 	import ScanProgress from '$lib/components/ScanProgress.svelte';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { compressImage, uploadPhoto } from '$lib/image';
+	import Link from '@lucide/svelte/icons/link';
+	import { page } from '$app/state';
+	import { findUrl, siteName } from '$lib/recipe-url';
 
 	let { data } = $props();
 
@@ -32,6 +35,56 @@
 			photoPending = false;
 		}
 	}
+
+	// Import depuis l'adresse d'une page web (ou partage depuis le navigateur du téléphone)
+	let webUrl = $state('');
+	let importing = $state(false);
+	let importError = $state<string | null>(null);
+	let importOk = $state<string | null>(null);
+
+	async function importUrl(e?: SubmitEvent) {
+		e?.preventDefault();
+		const url = findUrl(webUrl) ?? webUrl.trim();
+		if (!url || importing) return;
+		importing = true;
+		importError = null;
+		importOk = null;
+		try {
+			const res = await fetch('/api/recettes/url', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ url })
+			});
+			const data = (await res.json().catch(() => ({}))) as {
+				recipe?: RecipeInput;
+				sourceUrl?: string;
+				via?: 'page' | 'ia';
+				message?: string;
+			};
+			if (!res.ok || !data.recipe) throw new Error(data.message ?? 'Import impossible');
+			recipe = {
+				...data.recipe,
+				tags: data.recipe.tags ?? [],
+				photoKey: null,
+				source: 'web',
+				sourceUrl: data.sourceUrl ?? url
+			};
+			importOk = `Recette importée depuis ${siteName(data.sourceUrl ?? url)}${data.via === 'ia' ? " (lue par l'IA)" : ''} ✓ Vérifiez les quantités, ajoutez une photo puis enregistrez.`;
+		} catch (err) {
+			importError = err instanceof Error && err.message !== 'Failed to fetch' ? err.message : 'Connexion impossible, vérifiez votre réseau';
+		} finally {
+			importing = false;
+		}
+	}
+
+	// Partage d'une page vers FrigoMalin (appli installée) : l'adresse arrive dans ?url= ou ?text=
+	onMount(() => {
+		const shared = findUrl(page.url.searchParams.get('url')) ?? findUrl(page.url.searchParams.get('text'));
+		if (shared) {
+			webUrl = shared;
+			importUrl();
+		}
+	});
 
 	let scanning = $state(false);
 	let scanError = $state<string | null>(null);
@@ -160,6 +213,29 @@
 		{#if scanError}<p class="alert" role="alert">{scanError}</p>{/if}
 	</section>
 
+	<section class="card stack scan">
+		<div>
+			<h2>Importer depuis un site web</h2>
+			<p class="muted small">Collez l'adresse d'une recette (Marmiton, 750g, un blog…) : la fiche est remplie automatiquement. Depuis le téléphone, vous pouvez aussi partager la page vers FrigoMalin. Relisez avant d'enregistrer.</p>
+		</div>
+		<form class="url-form" onsubmit={importUrl}>
+			<input
+				type="url"
+				inputmode="url"
+				placeholder="https://www.exemple.fr/recette…"
+				aria-label="Adresse de la recette"
+				bind:value={webUrl}
+				required
+				disabled={importing}
+			/>
+			<button class="btn btn-accent" disabled={importing || !webUrl.trim()}>
+				<Link size={18} strokeWidth={2} /> {importing ? 'Lecture de la page…' : 'Importer'}
+			</button>
+		</form>
+		{#if importOk}<p class="alert alert-ok" role="status">{importOk}</p>{/if}
+		{#if importError}<p class="alert" role="alert">{importError}</p>{/if}
+	</section>
+
 	<section class="card">
 		<RecipeEditor bind:recipe action="" {photoPending} stock={data.stock} />
 	</section>
@@ -176,5 +252,14 @@
 	}
 	.scan .btn {
 		flex-direction: row;
+	}
+	.url-form {
+		display: flex;
+		gap: 0.5rem;
+		flex-wrap: wrap;
+	}
+	.url-form input {
+		flex: 1 1 14rem;
+		min-width: 0;
 	}
 </style>

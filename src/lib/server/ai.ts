@@ -228,6 +228,26 @@ export async function extractRecipeFromImage(
 	return recipe;
 }
 
+/** Import par adresse web, quand la page ne décrit pas sa recette en schema.org : l'IA lit le texte de la page. */
+export async function extractRecipeFromText(
+	env: Env,
+	title: string,
+	text: string,
+	onCall?: OnAiCall
+): Promise<AiRecipe> {
+	const messages = [
+		{
+			role: 'system',
+			content: `Tu es un assistant culinaire. On te donne le texte d'une page web de recette (menus et publicités possibles autour). Extrais-en la recette, traduite en français si besoin. Réponds UNIQUEMENT avec un objet JSON de la forme ${RECIPE_SHAPE}. Recopie fidèlement les quantités ; mets null si elle est absente. Une étape par élément de "steps", sans numéro. Si la page ne contient pas de recette, réponds {"title": ""}. ${TAGS_RULE}`
+		},
+		{ role: 'user', content: `Titre de la page : ${title || '(inconnu)'}\n\n${text}` }
+	];
+	const out = await runChat(env, modelList(env.AI_MODEL_TEXT, DEFAULT_TEXT_MODELS), messages, 2500, onCall);
+	const recipe = sanitizeRecipe(extractJson<AiRecipe>(out));
+	if (!recipe) throw new AiError("Aucune recette n'a été trouvée sur cette page");
+	return recipe;
+}
+
 /** Création sur mesure : idées de recettes à partir du stock du foyer */
 export async function generateRecipesFromStock(
 	env: Env,

@@ -26,7 +26,7 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 export const CHANGELOG: ChangelogEntry[] = [
 	{
 		id: '2026-12-22-numerisation-vide',
-		version: '1.24.1',
+		version: '1.25.1',
 		date: '2026-12-22',
 		title: 'Numérisation plus fiable',
 		summary: "Correction du message « L'IA a renvoyé une réponse vide » lors de la numérisation d'une page.",
@@ -35,6 +35,25 @@ export const CHANGELOG: ChangelogEntry[] = [
 				kind: 'correction',
 				text: "Numériser une page de magazine échouait souvent avec « réponse vide » : l'IA passait tout son temps à réfléchir sans écrire la recette. C'est corrigé, et un second modèle prend le relais si le premier ne répond pas."
 			}
+		]
+	},
+	{
+		id: '2026-12-22-recette-par-adresse',
+		version: '1.25',
+		date: '2026-12-22',
+		title: 'Importer une recette depuis un site web',
+		summary: "Collez l'adresse d'une recette trouvée sur internet : la fiche se remplit toute seule.",
+		changes: [
+			{
+				kind: 'nouveau',
+				text: "Nouvelle recette › Importer depuis un site web : titre, ingrédients, étapes et nombre de personnes sont repris de la page. Il ne reste qu'à relire et enregistrer.",
+				href: '/recettes/nouvelle'
+			},
+			{
+				kind: 'nouveau',
+				text: "Sur le téléphone, avec l'appli installée : partagez une page de recette vers FrigoMalin depuis le navigateur pour l'importer directement."
+			},
+			{ kind: 'amelioration', text: "La recette importée garde un lien vers la page d'origine." }
 		]
 	},
 	{

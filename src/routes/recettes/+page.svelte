@@ -13,7 +13,7 @@
 	let { data } = $props();
 	let query = $state('');
 
-	const SOURCE = { manuel: 'Saisie', magazine: 'Magazine', ia: 'Idée IA' } as const;
+	const SOURCE = { manuel: 'Saisie', magazine: 'Magazine', ia: 'Idée IA', web: 'Site web' } as const;
 
 	// Filtres par catégorie, gardés dans l'adresse (?cat=sale,apero) pour pouvoir revenir en arrière
 	const selected = $derived((page.url.searchParams.get('cat') ?? '').split(',').filter(Boolean));
