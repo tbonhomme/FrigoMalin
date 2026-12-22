@@ -140,6 +140,31 @@
 		</form>
 	</section>
 
+	{#if data.aiQuota}
+		<section class="card stack">
+			<h2>Crédits IA de la famille</h2>
+			{#if data.aiQuota.unlimited}
+				<p class="small">Illimités (famille du superutilisateur). Utilisés aujourd'hui : {data.aiQuota.used.toLocaleString('fr-FR')}.</p>
+			{:else}
+				<div class="quota-bar" role="progressbar" aria-valuemin="0" aria-valuemax={data.aiQuota.limit} aria-valuenow={Math.min(data.aiQuota.used, data.aiQuota.limit)}>
+					<span style="width: {data.aiQuota.limit ? Math.min(100, (data.aiQuota.used / data.aiQuota.limit) * 100) : 100}%" class:full={data.aiQuota.exhausted}></span>
+				</div>
+				<p class="small">
+					<strong>{data.aiQuota.used.toLocaleString('fr-FR')}</strong> sur {data.aiQuota.limit.toLocaleString('fr-FR')} crédits utilisés aujourd'hui.
+					{data.aiQuota.limit === 0
+						? "Forfait IA désactivé pour votre famille."
+						: data.aiQuota.exhausted
+						? `Forfait IA désactivé jusqu'à cette nuit à ${data.aiQuota.resetLabel}.`
+						: `Le compteur repart à zéro cette nuit à ${data.aiQuota.resetLabel}.`}
+				</p>
+				<p class="muted small">
+					Une numérisation de recette ≈ 35 crédits, une image ≈ 70, une demande d'idées ≈ 40. Quand ils sont utilisés, l'IA se
+					met en pause et tout le reste de l'appli continue de fonctionner.
+				</p>
+			{/if}
+		</section>
+	{/if}
+
 	{#if data.aiUsage}<AiUsage usage={data.aiUsage} />{/if}
 
 	<section class="card stack">
@@ -202,5 +227,19 @@
 	.owner-link > span {
 		display: flex;
 		flex-direction: column;
+	}
+	.quota-bar {
+		height: 10px;
+		border-radius: 5px;
+		background: var(--bg-app);
+		overflow: hidden;
+	}
+	.quota-bar span {
+		display: block;
+		height: 100%;
+		background: var(--primary);
+	}
+	.quota-bar span.full {
+		background: var(--status-urgent);
 	}
 </style>

@@ -14,6 +14,7 @@
 	import Shield from '@lucide/svelte/icons/shield';
 	import Megaphone from '@lucide/svelte/icons/megaphone';
 	import Bell from '@lucide/svelte/icons/bell';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import { onMount } from 'svelte';
 	import { changelogSeen } from '$lib/changelog-seen.svelte';
 	import { formatClosureDate } from '$lib/closure';
@@ -102,6 +103,9 @@
 				<span><strong>Mode démo</strong> : données fictives, effacées automatiquement sous 24 h.</span>
 				<button class="btn btn-sm btn-accent">Créer ma famille</button>
 			</form>
+		{/if}
+		{#if data.aiOff}
+			<p class="ai-off" role="status"><Sparkles size={16} /> {data.aiOff}.</p>
 		{/if}
 		{#if data.household?.closureAt}
 			<div class="closure-banner" role="alert">
@@ -325,5 +329,22 @@
 	}
 	.bell + .news {
 		margin-left: 0;
+	}
+	.ai-off {
+		display: flex;
+		gap: 0.5rem;
+		align-items: flex-start;
+		margin: 0 0 1rem;
+		padding: 0.6rem 0.9rem;
+		border-radius: var(--radius-btn);
+		background: var(--bg-app);
+		border: 1px solid var(--border-subtle);
+		color: var(--text-muted);
+		font-size: 0.9rem;
+	}
+	.ai-off :global(svg) {
+		flex: none;
+		margin-top: 0.15rem;
+		color: var(--accent);
 	}
 </style>

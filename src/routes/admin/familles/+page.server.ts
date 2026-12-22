@@ -4,6 +4,8 @@ import type { Actions, PageServerLoad } from './$types';
 import { households, memberships, sessions, users } from '$lib/server/db/schema';
 import { requireOwner } from '$lib/server/guards';
 import { deleteHousehold } from '$lib/server/account';
+import { defaultAiLimit, setDefaultAiLimit, usedTodayByFamily } from '$lib/server/ai-quota';
+import { parseLimit } from '$lib/ai-quota';
 import { CLOSURE_DAYS, closureMailto, DEFAULT_CLOSURE_MESSAGE } from '$lib/closure';
 
 /**
@@ -13,7 +15,7 @@ import { CLOSURE_DAYS, closureMailto, DEFAULT_CLOSURE_MESSAGE } from '$lib/closu
 export const load: PageServerLoad = async ({ locals, url, platform }) => {
 	const { user, db } = requireOwner(locals, platform?.env, url);
 
-	const [list, members, seen] = await Promise.all([
+	const [list, members, seen, aiUsed, aiDefault] = await Promise.all([
 		db
 			.select({
 				id: households.id,
@@ -22,7 +24,8 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 				closureAt: households.closureAt,
 				closureNoticeAt: households.closureNoticeAt,
 				closureMessage: households.closureMessage,
-				pendingSince: households.pendingSince
+				pendingSince: households.pendingSince,
+				aiDailyLimit: households.aiDailyLimit
 			})
 			.from(households)
 			.where(isNull(households.demoExpiresAt))
@@ -37,13 +40,16 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 			.select({ householdId: memberships.householdId, last: max(sessions.createdAt) })
 			.from(sessions)
 			.innerJoin(memberships, eq(memberships.userId, sessions.userId))
-			.groupBy(memberships.householdId)
+			.groupBy(memberships.householdId),
+		usedTodayByFamily(db),
+		defaultAiLimit(db)
 	]);
 
 	const lastSeen = new Map(seen.map((s) => [s.householdId, s.last]));
 	const now = Date.now();
 	return {
 		closureDays: CLOSURE_DAYS,
+		aiDefault,
 		defaultMessage: DEFAULT_CLOSURE_MESSAGE,
 		// familles à valider en premier
 		families: [...list.filter((h) => h.pendingSince), ...list.filter((h) => !h.pendingSince)].map((h) => {
@@ -53,6 +59,8 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 				name: h.name,
 				createdAt: h.createdAt.toISOString(),
 				lastSeen: lastSeen.get(h.id) ? new Date(lastSeen.get(h.id)!).toISOString() : null,
+				aiUsed: aiUsed.get(h.id) ?? 0,
+				aiLimit: h.aiDailyLimit,
 				members: m.map((x) => ({ name: x.name, email: x.email, role: x.role })),
 				mine: m.some((x) => x.userId === user.id),
 				closureAt: h.closureAt?.toISOString() ?? null,
@@ -86,6 +94,32 @@ async function target(db: App.Locals['db'], userId: string, id: string) {
 }
 
 export const actions: Actions = {
+	/** Crédits IA quotidiens par défaut de chaque famille */
+	creditsDefaut: async ({ request, locals, url, platform }) => {
+		const { db } = requireOwner(locals, platform?.env, url);
+		const n = parseLimit((await request.formData()).get('limit'));
+		if (n === null) return fail(400, { message: 'Indiquez un nombre de crédits (0 ou plus)' });
+		await setDefaultAiLimit(db, n);
+		return { ok: `Crédits IA par défaut : ${n.toLocaleString('fr-FR')} par famille et par jour.` };
+	},
+	/** Crédits IA d'une famille (vide = réglage par défaut, 0 = IA coupée). La famille du superutilisateur reste illimitée. */
+	credits: async ({ request, locals, url, platform }) => {
+		const { db } = requireOwner(locals, platform?.env, url);
+		const form = await request.formData();
+		const id = String(form.get('id') ?? '');
+		const raw = String(form.get('limit') ?? '').trim();
+		const n = raw === '' ? null : parseLimit(raw);
+		if (raw !== '' && n === null) return fail(400, { message: 'Indiquez un nombre de crédits (0 ou plus), ou laissez vide' });
+		const h = await db.select({ name: households.name }).from(households).where(eq(households.id, id)).get();
+		if (!h) return fail(404, { message: 'Foyer introuvable' });
+		await db.update(households).set({ aiDailyLimit: n }).where(eq(households.id, id));
+		return {
+			ok:
+				n === null
+					? `« ${h.name} » revient aux crédits IA par défaut.`
+					: `Crédits IA de « ${h.name} » : ${n.toLocaleString('fr-FR')} par jour${n === 0 ? ' (IA coupée)' : ''}.`
+		};
+	},
 	valider: async ({ request, locals, url, platform }) => {
 		const { user, db } = requireOwner(locals, platform?.env, url);
 		const id = String((await request.formData()).get('id') ?? '');

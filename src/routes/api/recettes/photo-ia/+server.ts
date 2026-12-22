@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { requireHousehold } from '$lib/server/guards';
 import { friendlyAiError, generateRecipeImage } from '$lib/server/ai';
 import { aiUsageRecorder } from '$lib/server/ai-usage';
-import { assertDemoAiAllowed } from '$lib/server/demo';
+import { assertAiAllowed } from '$lib/server/ai-quota';
 import { putPhoto, requireBucket } from '$lib/server/photos';
 
 /** Génère une photo de la recette avec l'IA et la range dans R2. */
@@ -23,7 +23,7 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 		.filter(Boolean)
 		.slice(0, 20);
 	try {
-		await assertDemoAiAllowed(db, household);
+		await assertAiAllowed(db, household, platform?.env);
 		const jpeg = await generateRecipeImage(
 			env,
 			title,

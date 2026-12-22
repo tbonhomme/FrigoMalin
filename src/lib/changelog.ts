@@ -25,6 +25,18 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-credits-ia',
+		version: '1.24',
+		date: '2026-12-22',
+		title: 'Crédits IA par famille',
+		summary: 'Chaque famille dispose de crédits IA quotidiens. Une fois utilisés, l’IA se met en pause jusqu’à la nuit et le reste de l’appli fonctionne normalement.',
+		changes: [
+			{ kind: 'nouveau', text: 'Bandeau « Forfait IA désactivé » quand les crédits du jour sont utilisés.' },
+			{ kind: 'nouveau', text: 'Admin : jauge des crédits IA de la famille pour aujourd’hui.' },
+			{ kind: 'nouveau', text: 'Toutes les familles : le superutilisateur règle les crédits par défaut et ceux de chaque famille.' }
+		]
+	},
+	{
 		id: '2026-12-22-cloche',
 		version: '1.23',
 		date: '2026-12-22',

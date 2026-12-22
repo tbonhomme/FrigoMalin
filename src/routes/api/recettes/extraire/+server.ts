@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { requireHousehold } from '$lib/server/guards';
 import { extractRecipeFromImage, friendlyAiError } from '$lib/server/ai';
 import { aiUsageRecorder } from '$lib/server/ai-usage';
-import { assertDemoAiAllowed } from '$lib/server/demo';
+import { assertAiAllowed } from '$lib/server/ai-quota';
 
 /** Numérisation d'une page de magazine : photo → Workers AI → recette structurée (photo non conservée) */
 export const POST: RequestHandler = async ({ request, locals, platform }) => {
@@ -19,7 +19,7 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 	const bytes = new Uint8Array(await photo.arrayBuffer());
 
 	try {
-		await assertDemoAiAllowed(db, household);
+		await assertAiAllowed(db, household, platform?.env);
 		const recipe = await extractRecipeFromImage(
 			env,
 			bytes,
