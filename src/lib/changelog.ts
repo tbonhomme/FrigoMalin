@@ -25,6 +25,17 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-invitation-email',
+		version: '1.13',
+		date: '2026-12-22',
+		title: 'Invitez vos proches par e-mail',
+		summary: 'Depuis l’Admin, préparez un e-mail d’invitation avec le code offre de bienvenue.',
+		changes: [
+			{ kind: 'nouveau', text: 'Admin : « Inviter quelqu’un par e-mail », avec lien d’inscription et code offre_de_bienvenue.', href: '/admin' },
+			{ kind: 'amelioration', text: 'Le lien reçu préremplit le code et l’adresse sur la page d’inscription.' }
+		]
+	},
+	{
 		id: '2026-12-21-ingredients-stock',
 		version: '1.11',
 		date: '2026-12-21',

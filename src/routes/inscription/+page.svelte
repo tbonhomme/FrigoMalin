@@ -40,10 +40,10 @@
 		{#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
 		<input type="hidden" name="invitation" value={data.token ?? ''} />
 		{#if !invited}
-			<label>Code d'accès <input name="code" autocomplete="off" required maxlength="80" /></label>
+			<label>Code d'accès <input name="code" autocomplete="off" required maxlength="80" value={data.code} /></label>
 		{/if}
 		<label>Prénom <input name="name" autocomplete="given-name" required maxlength="80" value={form?.name ?? ''} /></label>
-		<label>E-mail <input name="email" type="email" autocomplete="email" required value={form?.email ?? ''} /></label>
+		<label>E-mail <input name="email" type="email" autocomplete="email" required value={form?.email ?? data.email} /></label>
 		<label>
 			Mot de passe (8 caractères minimum)
 			<input name="password" type="password" autocomplete="new-password" minlength="8" required />

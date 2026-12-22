@@ -2,8 +2,25 @@
 	import { enhance } from '$app/forms';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import AiUsage from '$lib/components/AiUsage.svelte';
+	import Mail from '@lucide/svelte/icons/mail';
+	import { page } from '$app/state';
+	import { WELCOME_CODE, welcomeInviteMailto } from '$lib/access';
 
 	let { data, form } = $props();
+
+	// Invitation par e-mail : ouvre la messagerie avec l'e-mail déjà rédigé
+	let inviteEmail = $state('');
+	let inviteName = $state('');
+	let inviteSent = $state<string | null>(null);
+	function sendInvite(e: SubmitEvent) {
+		e.preventDefault();
+		const to = inviteEmail.trim();
+		if (!to) return;
+		window.location.href = welcomeInviteMailto(page.url.origin, to, inviteName.trim(), data.me ?? '');
+		inviteSent = to;
+		inviteEmail = '';
+		inviteName = '';
+	}
 	let copied = $state<string | null>(null);
 
 	async function copy(link: string) {
@@ -86,6 +103,22 @@
 		{/each}
 	</section>
 
+	{#if !data.household?.demoExpiresAt}
+		<section class="card stack">
+			<h2 class="row"><Mail size={20} strokeWidth={1.75} /> Inviter quelqu'un par e-mail</h2>
+			<p class="muted small">
+				Pour un proche qui veut son propre foyer. Votre messagerie s'ouvre avec l'e-mail déjà rédigé : le lien d'inscription et le
+				code offre de bienvenue <code class="nowrap">{WELCOME_CODE}</code>. Il ne reste qu'à appuyer sur Envoyer.
+			</p>
+			<form class="invite-mail" onsubmit={sendInvite}>
+				<label>E-mail <input type="email" required bind:value={inviteEmail} placeholder="prenom@exemple.fr" autocomplete="off" /></label>
+				<label>Prénom (facultatif) <input bind:value={inviteName} maxlength="60" placeholder="Sophie" /></label>
+				<button class="btn btn-primary"><Mail size={18} /> Préparer l'e-mail</button>
+			</form>
+			{#if inviteSent}<p class="small muted" role="status">E-mail préparé pour {inviteSent} dans votre messagerie.</p>{/if}
+		</section>
+	{/if}
+
 	<section class="card stack">
 		<h2>Paramètres du foyer et thème</h2>
 		<form method="POST" action="?/foyer" class="stack" use:enhance>
@@ -121,6 +154,20 @@
 </div>
 
 <style>
+	.nowrap {
+		white-space: nowrap;
+	}
+	.invite-mail {
+		display: grid;
+		grid-template-columns: 1fr 1fr auto;
+		gap: 0.5rem;
+		align-items: end;
+	}
+	@media (max-width: 600px) {
+		.invite-mail {
+			grid-template-columns: 1fr;
+		}
+	}
 	.member,
 	.invite {
 		border-top: 1px solid var(--border-subtle);

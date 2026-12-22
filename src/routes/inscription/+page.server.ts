@@ -4,12 +4,19 @@ import type { Actions, PageServerLoad } from './$types';
 import { users } from '$lib/server/db/schema';
 import { createSession, hashPassword } from '$lib/server/auth';
 import { acceptInvitation, findValidInvitation } from '$lib/server/households';
+import { WELCOME_CODE } from '$lib/access';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (locals.user) redirect(303, '/');
 	const token = url.searchParams.get('invitation');
 	const invitation = token ? await findValidInvitation(locals.db, token) : null;
-	return { token, householdName: invitation?.householdName ?? null };
+	return {
+		token,
+		householdName: invitation?.householdName ?? null,
+		// Lien reçu par e-mail : code de bienvenue et adresse préremplis
+		code: (url.searchParams.get('code') ?? '').slice(0, 80),
+		email: (url.searchParams.get('email') ?? '').slice(0, 200)
+	};
 };
 
 /** Compare deux codes sans tenir compte de la casse ni des espaces autour */
@@ -31,11 +38,12 @@ export const actions: Actions = {
 		// Sans invitation valide, l'inscription demande le code d'accès fourni par Thomas
 		const invited = token ? Boolean(await findValidInvitation(locals.db, token)) : false;
 		const expected = platform?.env.SIGNUP_CODE ?? '';
-		if (!invited && (!expected || !sameCode(code, expected)))
+		const codeOk = sameCode(code, WELCOME_CODE) || (Boolean(expected) && sameCode(code, expected));
+		if (!invited && !codeOk)
 			return fail(403, {
 				name,
 				email,
-				message: expected
+				message: code.trim()
 					? "Code d'accès incorrect. Demandez-le par e-mail si vous ne l'avez pas."
 					: "Les inscriptions se font sur demande : écrivez-nous pour obtenir un accès."
 			});
