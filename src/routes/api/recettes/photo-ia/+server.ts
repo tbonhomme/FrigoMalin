@@ -26,7 +26,7 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 			ingredients,
 			aiUsageRecorder(db, platform, { householdId: household.id, userId: user.id }, 'image')
 		);
-		const key = await putPhoto(bucket, household.id, 'recettes', jpeg, 'image/jpeg');
+		const key = await putPhoto(bucket, household.id, 'recettes', jpeg, 'image/jpeg', { source: 'ia' });
 		return json({ key });
 	} catch (e) {
 		if (e && typeof e === 'object' && 'status' in e) throw e;

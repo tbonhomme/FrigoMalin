@@ -10,7 +10,7 @@ import { isoDateOrNull } from '$lib/server/forms';
 import { computeMissing } from '$lib/units';
 import { toISODate } from '$lib/dates';
 import { parseTagsColumn } from '$lib/recipe-tags';
-import { deletePhoto } from '$lib/server/photos';
+import { deletePhoto, shareImageKey } from '$lib/server/photos';
 import { photoSrc } from '$lib/image';
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
@@ -88,6 +88,7 @@ export const actions: Actions = {
 		if (!recipe) error(404, 'Recette introuvable');
 		await db.delete(recipes).where(and(eq(recipes.id, recipe.id), eq(recipes.householdId, household.id)));
 		await deletePhoto(platform?.env.BUCKET, recipe.photoKey);
+		await deletePhoto(platform?.env.BUCKET, shareImageKey(household.id, recipe.id));
 		redirect(303, '/recettes');
 	}
 };

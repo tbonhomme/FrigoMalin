@@ -1,11 +1,12 @@
 import { and, eq } from 'drizzle-orm';
 import type { Database } from './db';
 import { shoppingItems, stockItems, type Zone } from './db/schema';
+import { guessZone as guessZoneFromName } from '$lib/zone-guess';
 import { computeMissing, round, type Need } from '$lib/units';
 
 /** Retrouve la zone où un ingrédient est habituellement rangé */
-function guessZone(key: string, stock: { nameKey: string; zone: Zone }[]): Zone {
-	return stock.find((s) => s.nameKey === key)?.zone ?? 'frigo';
+function guessZone(name: string, key: string, stock: { nameKey: string; zone: Zone }[]): Zone {
+	return stock.find((s) => s.nameKey === key)?.zone ?? guessZoneFromName(name) ?? 'frigo';
 }
 
 /**
@@ -33,7 +34,14 @@ export async function addMissingToShopping(db: Database, householdId: string, ne
 			// La liste reflète déjà ce besoin : on garde la quantité la plus élevée
 			// pour ne pas doubler les courses à chaque régénération
 			const q = same.quantity != null && m.quantity != null ? Math.max(same.quantity, m.quantity) : (same.quantity ?? m.quantity);
-			if (q !== same.quantity) ops.push(db.update(shoppingItems).set({ quantity: q == null ? null : round(q) }).where(eq(shoppingItems.id, same.id)));
+			// Un article mis de côté redevient utile tout de suite : il revient dans les courses
+			if (q !== same.quantity || same.later)
+				ops.push(
+					db
+						.update(shoppingItems)
+						.set({ quantity: q == null ? null : round(q), later: false })
+						.where(eq(shoppingItems.id, same.id))
+				);
 			continue;
 		}
 		ops.push(
@@ -44,7 +52,7 @@ export async function addMissingToShopping(db: Database, householdId: string, ne
 				nameKey: m.nameKey,
 				quantity: m.quantity,
 				unit: m.unit,
-				zone: guessZone(m.nameKey, stock),
+				zone: guessZone(m.name, m.nameKey, stock),
 				source
 			})
 		);

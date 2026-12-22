@@ -21,15 +21,32 @@ export async function putPhoto(
 	householdId: string,
 	folder: PhotoFolder,
 	data: ArrayBuffer | Uint8Array,
-	contentType: string
+	contentType: string,
+	/** Métadonnées R2, ex. { source: 'ia' } pour une image générée */
+	customMetadata?: Record<string, string>
 ): Promise<string> {
 	const ext = TYPES[contentType];
 	if (!ext) error(400, 'Format de photo non pris en charge (WebP, JPEG ou PNG)');
 	if (data.byteLength === 0) error(400, 'Photo vide');
 	if (data.byteLength > MAX_BYTES) error(400, 'Photo trop lourde (2 Mo maximum après compression)');
 	const key = `${householdId}/${folder}/${crypto.randomUUID()}.${ext}`;
-	await bucket.put(key, data, { httpMetadata: { contentType, cacheControl: 'private, max-age=31536000, immutable' } });
+	await bucket.put(key, data, {
+		httpMetadata: { contentType, cacheControl: 'private, max-age=31536000, immutable' },
+		customMetadata
+	});
 	return key;
+}
+
+/** Image IA servant au partage d'une recette dont la photo n'a pas été générée par l'IA */
+export function shareImageKey(householdId: string, recipeId: string) {
+	return `${householdId}/recettes/partage-${recipeId}.jpg`;
+}
+
+/** La photo a-t-elle été générée par l'IA ? (métadonnée posée à la génération) */
+export async function isAiPhoto(bucket: R2Bucket, key: string | null | undefined) {
+	if (!key) return false;
+	const head = await bucket.head(key).catch(() => null);
+	return head?.customMetadata?.source === 'ia';
 }
 
 /** Une clé fournie par le navigateur n'est acceptée que si elle appartient au foyer. */

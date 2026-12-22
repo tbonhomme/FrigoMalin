@@ -34,7 +34,7 @@
 	<div class="spread">
 		<h1>{r.title}</h1>
 		<div class="row">
-			<ShareRecipe recipe={shareData} />
+			<ShareRecipe recipe={shareData} recipeId={r.id} />
 			<a class="btn btn-sm" href="/recettes/{r.id}/modifier">Modifier</a>
 		</div>
 	</div>

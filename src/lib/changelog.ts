@@ -25,6 +25,22 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-stock-quantites',
+		version: '1.12',
+		date: '2026-12-22',
+		title: 'Stock en un geste, courses plus souples',
+		summary: 'Poubelle et quantité au clavier dans le stock, lieu de rangement proposé, articles « à acheter prochainement » et partage illustré par l’IA.',
+		changes: [
+			{ kind: 'nouveau', text: 'Poubelle sur chaque article du stock : deux appuis pour le retirer.', href: '/stock' },
+			{ kind: 'nouveau', text: 'Touchez la quantité pour la saisir directement (ex. 350 g restants).', href: '/stock' },
+			{ kind: 'amelioration', text: 'Une quantité saisie à 0 retire l’article du stock.' },
+			{ kind: 'nouveau', text: 'Le lieu de rangement (frigo, congélateur, stock sec) est proposé d’après le nom du produit.' },
+			{ kind: 'nouveau', text: 'Partage : le visuel montre une image du plat créée par l’IA, jamais la photo du magazine.' },
+			{ kind: 'amelioration', text: 'Les photos créées par l’IA montrent mieux les ingrédients de la recette.' },
+			{ kind: 'nouveau', text: 'Courses : bouton « À acheter prochainement » pour mettre un article de côté.', href: '/courses' }
+		]
+	},
+	{
 		id: '2026-12-21-ingredients-stock',
 		version: '1.11',
 		date: '2026-12-21',
