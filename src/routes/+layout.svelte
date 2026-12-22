@@ -3,7 +3,8 @@
 	import '@fontsource-variable/inter';
 	import '@fontsource-variable/plus-jakarta-sans';
 	import '../app.css';
-	import { page } from '$app/state';
+	import { page, updated } from '$app/state';
+	import { beforeNavigate } from '$app/navigation';
 	import Wordmark from '$lib/components/Wordmark.svelte';
 	import House from '@lucide/svelte/icons/house';
 	import Refrigerator from '@lucide/svelte/icons/refrigerator';
@@ -18,6 +19,12 @@
 	let { data, children } = $props();
 
 	onMount(() => changelogSeen.init());
+
+	// Après une mise en ligne, un onglet resté ouvert garde l'ancienne version, dont les
+	// fichiers n'existent plus : la page suivante est alors chargée en entier.
+	beforeNavigate(({ willUnload, to }) => {
+		if (updated.current && !willUnload && to?.url) location.href = to.url.href;
+	});
 
 	const nav = $derived([
 		{ href: '/', label: 'Accueil', icon: House },

@@ -12,7 +12,9 @@ const config = {
 			!(w.code === 'const_tag_deprecated' && w.filename?.includes('.svelte-kit/generated'))
 	},
 	kit: {
-		adapter: adapter()
+		adapter: adapter(),
+		// vérifie chaque minute si une nouvelle version est en ligne (voir +layout.svelte)
+		version: { pollInterval: 60_000 }
 	}
 };
 
