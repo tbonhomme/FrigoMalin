@@ -93,9 +93,29 @@ export function friendlyAiError(e: unknown): AiError {
 	return new AiError("L'IA n'a pas pu traiter la demande");
 }
 
-/** Erreurs pour lesquelles on essaie le modèle de secours. */
+const EMPTY_RESPONSE = "L'IA a renvoyé une réponse vide, réessayez";
+
+/** Erreurs pour lesquelles on essaie le modèle de secours (dont une réponse vide). */
 const isModelUnavailable = (raw: string) =>
-	/5035|5007|not available|No such model|3040|capacity|deprecated|5018/i.test(raw);
+	raw === EMPTY_RESPONSE || /5035|5007|not available|No such model|3040|capacity|deprecated|5018/i.test(raw);
+
+/**
+ * Texte de la réponse, quel que soit le format du modèle. Si la réponse finale est vide
+ * (réflexion trop longue), on se rabat sur la réflexion quand elle contient le JSON attendu.
+ */
+export function aiResponseText(res: unknown): string | null {
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	const r = res as any;
+	const message = r?.choices?.[0]?.message;
+	for (const out of [r?.response, message?.content, r?.result?.response]) {
+		if (out == null) continue;
+		if (typeof out !== 'string') return JSON.stringify(out);
+		if (out.trim()) return out;
+	}
+	const reasoning = message?.reasoning_content ?? message?.reasoning;
+	if (typeof reasoning === 'string' && reasoning.includes('{') && reasoning.includes('}')) return reasoning;
+	return null;
+}
 
 function modelList(configured: string | undefined, defaults: string[]): string[] {
 	const list = (configured ?? '')
@@ -117,10 +137,20 @@ async function runChat(
 	for (const model of models) {
 		try {
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			const res: any = await (env.AI as any).run(model, { messages, max_tokens: maxTokens, temperature: 0.3 });
-			const out = res?.response ?? res?.choices?.[0]?.message?.content ?? res?.result?.response;
-			if (out == null) throw new AiError("L'IA a renvoyé une réponse vide, réessayez");
-			const text = typeof out === 'string' ? out : JSON.stringify(out);
+			const res: any = await (env.AI as any).run(model, {
+				messages,
+				max_tokens: maxTokens,
+				max_completion_tokens: maxTokens,
+				temperature: 0.3,
+				// Gemma 4 « réfléchit » avant de répondre : cette réflexion peut consommer tous
+				// les tokens et laisser la réponse vide. On la coupe (ignoré par les autres modèles).
+				chat_template_kwargs: { enable_thinking: false }
+			});
+			const text = aiResponseText(res);
+			if (text == null) {
+				console.error(`Workers AI ${model}: réponse vide`, JSON.stringify(res)?.slice(0, 500));
+				throw new AiError(EMPTY_RESPONSE);
+			}
 			onCall?.(callUsage(model, messages, text, res?.usage));
 			return text;
 		} catch (e) {
@@ -192,7 +222,7 @@ export async function extractRecipeFromImage(
 			]
 		}
 	];
-	const text = await runChat(env, modelList(env.AI_MODEL_VISION, DEFAULT_VISION_MODELS), messages, 2500, onCall);
+	const text = await runChat(env, modelList(env.AI_MODEL_VISION, DEFAULT_VISION_MODELS), messages, 4000, onCall);
 	const recipe = sanitizeRecipe(extractJson<AiRecipe>(text));
 	if (!recipe) throw new AiError("Aucune recette n'a été reconnue sur la photo");
 	return recipe;

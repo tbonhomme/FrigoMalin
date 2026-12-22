@@ -25,6 +25,19 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-numerisation-vide',
+		version: '1.25.1',
+		date: '2026-12-22',
+		title: 'Numérisation plus fiable',
+		summary: "Correction du message « L'IA a renvoyé une réponse vide » lors de la numérisation d'une page.",
+		changes: [
+			{
+				kind: 'correction',
+				text: "Numériser une page de magazine échouait souvent avec « réponse vide » : l'IA passait tout son temps à réfléchir sans écrire la recette. C'est corrigé, et un second modèle prend le relais si le premier ne répond pas."
+			}
+		]
+	},
+	{
 		id: '2026-12-22-recette-par-adresse',
 		version: '1.25',
 		date: '2026-12-22',
