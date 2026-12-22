@@ -12,6 +12,9 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 	const photo = form.get('photo');
 	const folder = form.get('dossier') === 'stock' ? 'stock' : 'recettes';
 	if (!(photo instanceof File)) error(400, 'Photo manquante');
-	const key = await putPhoto(bucket, household.id, folder, await photo.arrayBuffer(), photo.type);
+	// Origine d'une photo de recette : la sienne ou la page du magazine numérisée
+	const source = form.get('source');
+	const meta = folder === 'recettes' && (source === 'perso' || source === 'magazine') ? { source } : undefined;
+	const key = await putPhoto(bucket, household.id, folder, await photo.arrayBuffer(), photo.type, meta);
 	return json({ key });
 };

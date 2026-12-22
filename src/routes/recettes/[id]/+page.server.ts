@@ -10,14 +10,15 @@ import { isoDateOrNull } from '$lib/server/forms';
 import { computeMissing } from '$lib/units';
 import { toISODate } from '$lib/dates';
 import { parseTagsColumn } from '$lib/recipe-tags';
-import { deletePhoto, shareImageKey } from '$lib/server/photos';
+import { deletePhoto, photoMeta, shareImageKey } from '$lib/server/photos';
 import { photoSrc } from '$lib/image';
 
-export const load: PageServerLoad = async ({ locals, url, params }) => {
+export const load: PageServerLoad = async ({ locals, url, params, platform }) => {
 	const { household, db } = requireHousehold(locals, url);
 	const recipe = await getRecipe(db, household.id, params.id);
 	if (!recipe) error(404, 'Recette introuvable');
 
+	const { credit: photoCredit } = await photoMeta(platform?.env.BUCKET, recipe.photoKey);
 	const stock = await db
 		.select({ nameKey: stockItems.nameKey, quantity: stockItems.quantity, unit: stockItems.unit })
 		.from(stockItems)
@@ -39,6 +40,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			source: recipe.source,
 			tags: parseTagsColumn(recipe.tags),
 			photo: photoSrc(recipe.photoKey),
+			photoCredit,
 			steps: recipe.steps.split('\n').filter(Boolean),
 			ingredients: recipe.ingredients.map((i) => ({
 				name: i.name,

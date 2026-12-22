@@ -23,7 +23,7 @@
 	async function keepMagazinePhoto(file: File) {
 		photoPending = true;
 		try {
-			const key = await uploadPhoto(await compressImage(file), 'recettes');
+			const key = await uploadPhoto(await compressImage(file), 'recettes', 'magazine');
 			if (!recipe.photoKey) recipe.photoKey = key;
 		} catch {
 			/* stockage indisponible : la recette reste sans photo */

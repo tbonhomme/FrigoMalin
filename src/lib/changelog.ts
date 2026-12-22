@@ -25,6 +25,18 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-photos-libres',
+		version: '1.18',
+		date: '2026-12-22',
+		title: 'Votre photo ou une photo libre de droits',
+		summary: "Pour illustrer une recette, ajoutez votre propre photo ou choisissez une photo libre de droits. L'image IA devient un dernier recours.",
+		changes: [
+			{ kind: 'nouveau', text: 'Recherche de photos libres de droits (Wikimedia Commons), avec l’auteur et la licence affichés sous la photo.' },
+			{ kind: 'amelioration', text: 'Le visuel de partage reprend votre photo ou la photo libre choisie, avec son crédit.' },
+			{ kind: 'amelioration', text: '« Ajouter ma photo » passe en premier, l’image créée par l’IA en dernier.' }
+		]
+	},
+	{
 		id: '2026-12-22-image-plat-fini',
 		version: '1.17',
 		date: '2026-12-22',

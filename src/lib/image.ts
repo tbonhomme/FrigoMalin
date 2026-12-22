@@ -22,10 +22,11 @@ export async function compressImage(file: Blob, maxSide = 1200, quality = 0.8): 
 export type PhotoFolder = 'recettes' | 'stock';
 
 /** Envoie une photo (déjà compressée) et renvoie sa clé de stockage. */
-export async function uploadPhoto(blob: Blob, folder: PhotoFolder): Promise<string> {
+export async function uploadPhoto(blob: Blob, folder: PhotoFolder, source?: 'perso' | 'magazine'): Promise<string> {
 	const body = new FormData();
 	body.append('photo', blob, blob.type === 'image/webp' ? 'photo.webp' : 'photo.jpg');
 	body.append('dossier', folder);
+	if (source) body.append('source', source);
 	const res = await fetch('/api/photos', { method: 'POST', body });
 	const data = (await res.json().catch(() => ({}))) as { key?: string; message?: string };
 	if (!res.ok || !data.key) throw new Error(data.message ?? "La photo n'a pas pu être enregistrée");

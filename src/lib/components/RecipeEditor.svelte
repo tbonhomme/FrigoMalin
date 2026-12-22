@@ -18,8 +18,17 @@
 		photoPending?: boolean;
 		/** Produits du stock du foyer, proposés comme ingrédients */
 		stock?: StockPick[];
+		/** Auteur et licence de la photo actuelle (photo libre) */
+		photoCredit?: string | null;
 	}
-	let { recipe = $bindable(), action, submitLabel = 'Enregistrer la recette', photoPending = false, stock = [] }: Props = $props();
+	let {
+		recipe = $bindable(),
+		action,
+		submitLabel = 'Enregistrer la recette',
+		photoPending = false,
+		stock = [],
+		photoCredit = null
+	}: Props = $props();
 
 	let pickerOpen = $state(false);
 	let pickerFilter = $state('');
@@ -102,6 +111,7 @@
 		ingredients={recipe.ingredients.map((i) => i.name).filter(Boolean)}
 		steps={stepsText.split('\n').filter((s) => s.trim())}
 		pending={photoPending}
+		credit={photoCredit}
 	/>
 
 	<TagPicker bind:tags={recipe.tags} />

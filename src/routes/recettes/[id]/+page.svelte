@@ -41,7 +41,12 @@
 
 	<TagList tags={r.tags} />
 
-	{#if r.photo}<img class="hero" src={r.photo} alt="Photo de {r.title}" />{/if}
+	{#if r.photo}
+		<figure class="hero-fig">
+			<img class="hero" src={r.photo} alt="Photo de {r.title}" />
+			{#if r.photoCredit}<figcaption class="small muted">{r.photoCredit}</figcaption>{/if}
+		</figure>
+	{/if}
 
 	{#if form?.ok}<p class="alert alert-ok" role="status">{form.ok}</p>{/if}
 	{#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
@@ -113,6 +118,12 @@
 </article>
 
 <style>
+	.hero-fig {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+	}
 	.page {
 		max-width: 960px;
 		margin: 0 auto;

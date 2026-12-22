@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import type { PhotoFolder } from '$lib/image';
 
 /** Les photos arrivent déjà compressées par le téléphone : 2 Mo suffisent largement. */
-const MAX_BYTES = 2 * 1024 * 1024;
+export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const TYPES: Record<string, string> = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png' };
 
 type Env = App.Platform['env'];
@@ -28,7 +28,7 @@ export async function putPhoto(
 	const ext = TYPES[contentType];
 	if (!ext) error(400, 'Format de photo non pris en charge (WebP, JPEG ou PNG)');
 	if (data.byteLength === 0) error(400, 'Photo vide');
-	if (data.byteLength > MAX_BYTES) error(400, 'Photo trop lourde (2 Mo maximum après compression)');
+	if (data.byteLength > MAX_PHOTO_BYTES) error(400, 'Photo trop lourde (2 Mo maximum après compression)');
 	const key = `${householdId}/${folder}/${crypto.randomUUID()}.${ext}`;
 	await bucket.put(key, data, {
 		httpMetadata: { contentType, cacheControl: 'private, max-age=31536000, immutable' },
@@ -40,6 +40,27 @@ export async function putPhoto(
 /** Image IA servant au partage d'une recette dont la photo n'a pas été générée par l'IA */
 export function shareImageKey(householdId: string, recipeId: string) {
 	return `${householdId}/recettes/partage-${recipeId}.jpg`;
+}
+
+/** Origine d'une photo de recette, posée à l'enregistrement */
+export type PhotoSource = 'ia' | 'perso' | 'libre' | 'magazine';
+
+/** Origine et crédit (auteur, licence) d'une photo ; source null pour les anciennes photos */
+export async function photoMeta(
+	bucket: R2Bucket | undefined,
+	key: string | null | undefined
+): Promise<{ source: PhotoSource | null; credit: string | null }> {
+	if (!bucket || !key) return { source: null, credit: null };
+	const head = await bucket.head(key).catch(() => null);
+	const m = head?.customMetadata ?? {};
+	const source = ['ia', 'perso', 'libre', 'magazine'].includes(m.source) ? (m.source as PhotoSource) : null;
+	let credit: string | null = null;
+	try {
+		credit = m.credit ? decodeURIComponent(m.credit) : null;
+	} catch {
+		credit = null;
+	}
+	return { source, credit };
 }
 
 /** La photo a-t-elle été générée par l'IA ? (métadonnée posée à la génération) */
