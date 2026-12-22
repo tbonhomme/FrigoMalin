@@ -11,7 +11,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const hid = locals.household.id;
 	const today = toISODate(new Date());
 
-	const [stock, meals, toBuy] = await Promise.all([
+	const [stock, meals, toBuy, recipeCount] = await Promise.all([
 		db
 			.select({ id: stockItems.id, name: stockItems.name, zone: stockItems.zone, expiresOn: stockItems.expiresOn })
 			.from(stockItems)
@@ -25,8 +25,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 		db
 			.select({ n: count() })
 			.from(shoppingItems)
-			.where(and(eq(shoppingItems.householdId, hid), eq(shoppingItems.checked, false)))
-			.get()
+			.where(and(eq(shoppingItems.householdId, hid), eq(shoppingItems.checked, false), eq(shoppingItems.later, false)))
+			.get(),
+		db.select({ n: count() }).from(recipes).where(eq(recipes.householdId, hid)).get()
 	]);
 
 	const zones = { frigo: 0, congelateur: 0, sec: 0 };
@@ -34,6 +35,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	return {
 		landing: false as const,
+		isAdmin: locals.household.role === 'admin',
+		total: stock.length,
+		recipes: recipeCount?.n ?? 0,
 		zones,
 		urgent: stock
 			.map((s) => ({ ...s, freshness: freshness(s.expiresOn, s.zone) }))
