@@ -5,6 +5,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import {
 		renderShareCard,
+		renderStepCards,
 		shareCaption,
 		shareFileName,
 		SHARE_FORMATS,
@@ -67,8 +68,9 @@
 
 	let dialog: HTMLDialogElement | undefined = $state();
 	let format = $state<ShareFormat>('carre');
-	let blob = $state<Blob | null>(null);
-	let previewUrl = $state<string | null>(null);
+	// visuel principal puis images de la préparation
+	let blobs = $state<Blob[]>([]);
+	let previewUrls = $state<string[]>([]);
 	let busy = $state(false);
 	let message = $state<string | null>(null);
 	let canShareFiles = $state(false);
@@ -77,12 +79,14 @@
 		busy = true;
 		message = null;
 		try {
-			const b = await renderShareCard({ ...recipe, image: withImage ? image : null, imageCredit: withImage ? imageCredit : null }, format);
-			if (previewUrl) URL.revokeObjectURL(previewUrl);
-			blob = b;
-			previewUrl = URL.createObjectURL(b);
-			const file = new File([b], shareFileName(recipe.title, format), { type: 'image/png' });
-			canShareFiles = typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
+			const [main, steps] = await Promise.all([
+				renderShareCard({ ...recipe, image: withImage ? image : null, imageCredit: withImage ? imageCredit : null }, format),
+				renderStepCards(recipe, format)
+			]);
+			previewUrls.forEach((u) => URL.revokeObjectURL(u));
+			blobs = [main, ...steps];
+			previewUrls = blobs.map((b) => URL.createObjectURL(b));
+			canShareFiles = typeof navigator.canShare === 'function' && navigator.canShare({ files: files() });
 		} catch (e) {
 			message = e instanceof Error ? e.message : "Impossible de générer l'image";
 		} finally {
@@ -109,11 +113,14 @@
 		generate();
 	}
 
+	function files() {
+		return blobs.map((b, i) => new File([b], shareFileName(recipe.title, format, i), { type: 'image/png' }));
+	}
+
 	async function share() {
-		if (!blob) return;
-		const file = new File([blob], shareFileName(recipe.title, format), { type: 'image/png' });
+		if (!blobs.length) return;
 		try {
-			await navigator.share({ files: [file], title: recipe.title, text: shareCaption(recipe) });
+			await navigator.share({ files: files(), title: recipe.title, text: shareCaption(recipe) });
 		} catch (e) {
 			if (e instanceof DOMException && e.name === 'AbortError') return;
 			message = "Le partage n'a pas abouti. Téléchargez l'image puis publiez-la depuis votre appli.";
@@ -121,11 +128,12 @@
 	}
 
 	function download() {
-		if (!previewUrl) return;
-		const a = document.createElement('a');
-		a.href = previewUrl;
-		a.download = shareFileName(recipe.title, format);
-		a.click();
+		previewUrls.forEach((url, i) => {
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = shareFileName(recipe.title, format, i);
+			a.click();
+		});
 	}
 
 	async function copyCaption() {
@@ -181,26 +189,38 @@
 		{/if}
 
 		<div class="preview" class:story={format === 'story'}>
-			{#if previewUrl}
-				<img src={previewUrl} alt="Aperçu du visuel de la recette {recipe.title}" class:busy />
+			{#if previewUrls.length}
+				{#each previewUrls as url, i (url)}
+					<img
+						src={url}
+						alt={i === 0 ? `Aperçu du visuel de la recette ${recipe.title}` : `Préparation, image ${i} sur ${previewUrls.length - 1}`}
+						class:busy
+					/>
+				{/each}
 			{:else}
 				<p class="muted">Préparation du visuel…</p>
 			{/if}
 		</div>
 
+		{#if previewUrls.length > 1}
+			<p class="small muted">
+				Faites défiler l'aperçu : la recette, puis {previewUrls.length - 1}
+				{previewUrls.length > 2 ? 'images' : 'image'} de préparation. Elles sont partagées ensemble.
+			</p>
+		{/if}
 		{#if message}<p class="small" role="status">{message}</p>{/if}
 
 		<div class="actions">
 			{#if canShareFiles}
-				<button class="btn btn-primary" onclick={share} disabled={busy || !blob}><Share2 size={18} /> Partager</button>
+				<button class="btn btn-primary" onclick={share} disabled={busy || !blobs.length}><Share2 size={18} /> Partager</button>
 			{/if}
-			<button class="btn" class:btn-primary={!canShareFiles} onclick={download} disabled={busy || !blob}>
-				<Download size={18} /> Télécharger l'image
+			<button class="btn" class:btn-primary={!canShareFiles} onclick={download} disabled={busy || !blobs.length}>
+				<Download size={18} /> {blobs.length > 1 ? `Télécharger les ${blobs.length} images` : "Télécharger l'image"}
 			</button>
 			<button class="btn btn-ghost" onclick={copyCaption}><Copy size={18} /> Copier le texte</button>
 		</div>
 		<p class="small muted">
-			Le visuel est assemblé sur votre appareil. Il reprend la photo choisie sur la recette (avec son auteur pour une photo
+			Le visuel est assemblé sur votre appareil. La préparation suit sur une ou plusieurs images. Il reprend la photo choisie sur la recette (avec son auteur pour une photo
 			libre), sinon une image créée par l'IA.
 		</p>
 	</div>
@@ -254,15 +274,24 @@
 		border-color: var(--primary);
 		background: var(--primary-soft);
 	}
+	/* carrousel : visuel principal puis préparation, on fait défiler de côté */
 	.preview {
-		display: grid;
-		place-items: center;
+		display: flex;
+		gap: 0.75rem;
+		align-items: center;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
 		background: var(--bg-app);
 		border-radius: var(--radius-btn);
 		min-height: 200px;
 		padding: 0.5rem;
 	}
+	.preview > :only-child {
+		margin-inline: auto;
+	}
 	.preview img {
+		flex: 0 0 auto;
+		scroll-snap-align: center;
 		max-width: 100%;
 		max-height: 50dvh;
 		border-radius: 8px;

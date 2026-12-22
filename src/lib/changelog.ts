@@ -25,6 +25,18 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-partage-etapes',
+		version: '1.20',
+		date: '2026-12-22',
+		title: 'Le partage montre la préparation',
+		summary: 'Le visuel de partage est suivi d’images avec toutes les étapes de la préparation, et rappelle l’adresse de l’appli.',
+		changes: [
+			{ kind: 'nouveau', text: 'Partage : une ou plusieurs images « Préparation » avec les étapes en entier, partagées avec le visuel.' },
+			{ kind: 'amelioration', text: 'Chaque image rappelle l’adresse frigomalin.thomasbonhomme.tech, reprise aussi dans le texte à copier.' },
+			{ kind: 'amelioration', text: 'Le texte à copier contient aussi les étapes.' }
+		]
+	},
+	{
 		id: '2026-12-22-nouvelle-recette',
 		version: '1.19.1',
 		date: '2026-12-22',
