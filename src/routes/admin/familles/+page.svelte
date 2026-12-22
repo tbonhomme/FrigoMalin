@@ -7,6 +7,7 @@
 	import Check from '@lucide/svelte/icons/check';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import X from '@lucide/svelte/icons/x';
+	import KeyRound from '@lucide/svelte/icons/key-round';
 	import { formatClosureDate } from '$lib/closure';
 
 	let { data, form } = $props();
@@ -21,6 +22,15 @@
 	);
 	const notified = $derived(data.families.filter((f) => f.closureAt).length);
 	const pending = $derived(data.families.filter((f) => f.pendingSince).length);
+
+	// Lien de mot de passe : la messagerie s'ouvre avec l'e-mail rédigé
+	const openMail: import('@sveltejs/kit').SubmitFunction = () => {
+		return async ({ result, update }) => {
+			await update();
+			if (result.type === 'success' && typeof result.data?.mailto === 'string') window.location.href = result.data.mailto;
+		};
+	};
+	let copied = $state(false);
 
 	const fmt = (iso: string | null) =>
 		iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : 'jamais';
@@ -38,6 +48,33 @@
 	</p>
 	{#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
 	{#if form?.ok}<p class="alert alert-ok" role="status">{form.ok}</p>{/if}
+	{#if form?.resetLink}
+		<p class="row small reset-link">
+			<code>{form.resetLink}</code>
+			<button
+				class="btn btn-sm"
+				onclick={async () => {
+					await navigator.clipboard.writeText(form.resetLink);
+					copied = true;
+				}}>{copied ? 'Copié ✓' : 'Copier'}</button
+			>
+		</p>
+	{/if}
+
+	{#if data.resetRequests.length}
+		<section class="card stack">
+			<h2 class="row"><KeyRound size={20} /> Mots de passe oubliés</h2>
+			{#each data.resetRequests as r (r.userId)}
+				<div class="row spread">
+					<span><strong>{r.name}</strong> <span class="muted small">{r.email} · {fmt(r.at)}</span></span>
+					<form method="POST" action="?/motdepasse" use:enhance={openMail}>
+						<input type="hidden" name="userId" value={r.userId} />
+						<button class="btn btn-sm btn-primary">Envoyer un lien</button>
+					</form>
+				</div>
+			{/each}
+		</section>
+	{/if}
 
 	<section class="card stack">
 		<h2 class="row"><Sparkles size={20} /> Crédits IA</h2>
@@ -231,5 +268,9 @@
 	}
 	.filters {
 		gap: 0.5rem;
+	}
+	.reset-link code {
+		word-break: break-all;
+		flex: 1;
 	}
 </style>

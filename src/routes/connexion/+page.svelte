@@ -28,6 +28,7 @@
 			<input name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value={form?.email ?? ''} />
 		</label>
 		<label>Mot de passe <input name="password" type="password" autocomplete="current-password" required /></label>
+		<a class="small forgot" href="/mot-de-passe-oublie">Mot de passe oublié ?</a>
 		<button class="btn btn-primary" disabled={busy}>Se connecter</button>
 	</form>
 	<p class="muted small">
@@ -35,3 +36,10 @@
 		· <a href="/demo">Essayer la démo</a>
 	</p>
 </AuthCard>
+
+<style>
+	.forgot {
+		align-self: flex-end;
+		margin-top: -0.4rem;
+	}
+</style>

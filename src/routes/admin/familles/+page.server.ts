@@ -7,6 +7,8 @@ import { deleteHousehold } from '$lib/server/account';
 import { defaultAiLimit, setDefaultAiLimit, usedTodayByFamily } from '$lib/server/ai-quota';
 import { parseLimit } from '$lib/ai-quota';
 import { CLOSURE_DAYS, closureMailto, DEFAULT_CLOSURE_MESSAGE } from '$lib/closure';
+import { createResetLink, pendingRequests, RESET_HOURS } from '$lib/server/password-reset';
+import { passwordResetMailto } from '$lib/access';
 
 /**
  * Pilotage de toutes les familles, réservé au propriétaire de l'appli.
@@ -47,7 +49,9 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 
 	const lastSeen = new Map(seen.map((s) => [s.householdId, s.last]));
 	const now = Date.now();
+	const resetRequests = (await pendingRequests(db)).filter((r) => r.userId !== user.id);
 	return {
+		resetRequests,
 		closureDays: CLOSURE_DAYS,
 		aiDefault,
 		defaultMessage: DEFAULT_CLOSURE_MESSAGE,
@@ -94,6 +98,20 @@ async function target(db: App.Locals['db'], userId: string, id: string) {
 }
 
 export const actions: Actions = {
+	/** Lien pour choisir un nouveau mot de passe (tout compte, y compris un administrateur de famille) */
+	motdepasse: async ({ request, locals, url, platform }) => {
+		const { user, db } = requireOwner(locals, platform?.env, url);
+		const userId = String((await request.formData()).get('userId') ?? '');
+		if (userId === user.id) return fail(400, { message: 'Pour votre propre compte, utilisez « Mot de passe oublié »' });
+		const target = await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, userId)).get();
+		if (!target) return fail(404, { message: 'Compte introuvable' });
+		const link = `${url.origin}/mot-de-passe/${await createResetLink(db, userId, user.id)}`;
+		return {
+			ok: `Lien créé pour ${target.name}, valable ${RESET_HOURS} h : l'e-mail s'ouvre dans votre messagerie.`,
+			resetLink: link,
+			mailto: passwordResetMailto(link, target.email, target.name, user.name, RESET_HOURS)
+		};
+	},
 	/** Crédits IA quotidiens par défaut de chaque famille */
 	creditsDefaut: async ({ request, locals, url, platform }) => {
 		const { db } = requireOwner(locals, platform?.env, url);

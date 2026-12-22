@@ -5,7 +5,7 @@ import { memberships, notifications } from './db/schema';
 /** Durée de conservation des notifications de la cloche */
 export const NOTIFICATION_DAYS = 30;
 
-export type NotificationKind = 'stock' | 'courses';
+export type NotificationKind = 'stock' | 'courses' | 'compte';
 
 /**
  * Prévient les autres membres de la famille (cloche) qu'un article a été ajouté.

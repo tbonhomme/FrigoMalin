@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { familyInviteMailto } from './access';
+import { familyInviteMailto, passwordResetMailto } from './access';
 
 describe('familyInviteMailto', () => {
 	it("rédige l'e-mail avec le lien d'invitation du foyer", () => {
@@ -10,5 +10,16 @@ describe('familyInviteMailto', () => {
 		expect(body).toContain('Bonjour Sophie,');
 		expect(body).toContain('https://frigomalin.example/invitation/abc');
 		expect(body.trimEnd().endsWith('Thomas')).toBe(true);
+	});
+});
+
+describe('passwordResetMailto', () => {
+	it('prépare l’e-mail avec le lien', () => {
+		const m = passwordResetMailto('https://x.fr/mot-de-passe/abc', 'lea@test.fr', 'Léa', 'Paul');
+		expect(m.startsWith('mailto:lea@test.fr?subject=')).toBe(true);
+		const body = decodeURIComponent(m.split('&body=')[1]);
+		expect(body).toContain('Bonjour Léa,');
+		expect(body).toContain('https://x.fr/mot-de-passe/abc');
+		expect(body).toContain('24 heures');
 	});
 });

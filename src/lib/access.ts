@@ -22,3 +22,21 @@ export function familyInviteMailto(link: string, to: string, householdName: stri
 		.trimEnd();
 	return `mailto:${to}?subject=${encodeURIComponent(`Rejoins la famille ${householdName} sur FrigoMalin 🏠`)}&body=${encodeURIComponent(body)}`;
 }
+
+/** E-mail avec le lien pour choisir un nouveau mot de passe, prêt à envoyer depuis la messagerie de l'administrateur */
+export function passwordResetMailto(link: string, to: string, firstName = '', from = '', hours = 24) {
+	const body = [
+		`Bonjour${firstName ? ` ${firstName}` : ''},`,
+		'',
+		'Voici le lien pour choisir un nouveau mot de passe sur FrigoMalin :',
+		link,
+		'',
+		`Il fonctionne une seule fois, pendant ${hours} heures.`,
+		'',
+		'À bientôt !',
+		from
+	]
+		.join('\n')
+		.trimEnd();
+	return `mailto:${to}?subject=${encodeURIComponent('Ton nouveau mot de passe FrigoMalin 🔑')}&body=${encodeURIComponent(body)}`;
+}

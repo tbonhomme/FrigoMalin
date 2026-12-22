@@ -166,12 +166,35 @@ export const notifications = sqliteTable(
 		actorId: text('actor_id').references(() => users.id, { onDelete: 'set null' }),
 		/** Prénom de l'auteur au moment de l'action (gardé si le compte est supprimé) */
 		actorName: text('actor_name').notNull(),
-		/** stock | courses */
+		/** stock | courses | compte */
 		kind: text('kind').notNull(),
 		text: text('text').notNull(),
 		createdAt: createdAt()
 	},
 	(t) => [index('notifications_household_idx').on(t.householdId, t.createdAt)]
+);
+
+/**
+ * Mot de passe oublié. Deux sortes de lignes :
+ * - demande (tokenHash vide) : faite depuis la page de connexion, visible des administrateurs ;
+ * - lien (tokenHash rempli) : créé par un administrateur, valable 24 h, utilisable une fois.
+ */
+export const passwordResets = sqliteTable(
+	'password_resets',
+	{
+		id: text('id').primaryKey(),
+		userId: text('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		/** SHA-256 du jeton envoyé (le jeton lui-même n'est jamais stocké) */
+		tokenHash: text('token_hash').unique(),
+		createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+		expiresAt: integer('expires_at', { mode: 'timestamp_ms' }),
+		/** Lien utilisé, ou demande traitée */
+		usedAt: integer('used_at', { mode: 'timestamp_ms' }),
+		createdAt: createdAt()
+	},
+	(t) => [index('password_resets_user_idx').on(t.userId)]
 );
 
 /** Journal des appels Workers AI, pour suivre la consommation de neurones */
