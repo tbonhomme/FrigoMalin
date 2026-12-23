@@ -8,6 +8,7 @@
 	import ShareRecipe from '$lib/components/ShareRecipe.svelte';
 	import TagList from '$lib/components/TagList.svelte';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import Globe from '@lucide/svelte/icons/globe';
 	import { siteName } from '$lib/recipe-url';
 
 	let { data, form } = $props();
@@ -112,6 +113,42 @@
 		</form>
 	</section>
 
+	<section class="card stack community">
+		<h2 class="row"><Globe size={20} strokeWidth={1.75} /> Recettes de la communauté</h2>
+		{#if r.community.shared}
+			<p class="small">
+				<strong>Partagée avec la communauté.</strong> Toutes les familles FrigoMalin peuvent la voir et la copier dans leur
+				carnet, avec votre prénom. Vos modifications sont visibles aussitôt.
+				{#if r.community.hasPhoto && !r.community.photoShown}La photo n'est pas montrée : seules vos propres photos, les photos libres
+					de droits et les images créées par l'IA peuvent l'être.{/if}
+			</p>
+			<div class="row">
+				<a class="btn btn-sm" href="/recettes/communaute/{r.id}">Voir dans la communauté</a>
+				<form method="POST" action="?/retirer" use:enhance>
+					<button class="btn btn-sm btn-ghost">Retirer de la communauté</button>
+				</form>
+			</div>
+		{:else if r.community.blocked}
+			<p class="small muted">{r.community.blocked}</p>
+		{:else}
+			<p class="small muted">
+				Pour l'instant, seule votre famille voit cette recette. Partagez-la pour que toutes les familles FrigoMalin puissent
+				la voir et la copier (avec votre prénom, sans votre e-mail ni le nom de votre famille). Seules vos propres photos, les
+				photos libres de droits et les images créées par l'IA sont montrées.
+			</p>
+			<form method="POST" action="?/communaute" class="stack" use:enhance>
+				<label class="attest small">
+					<input type="checkbox" name="atteste" value="oui" required />
+					<span>
+						J'atteste que cette recette est de moi ou de ma famille, et que sa photo est la mienne, libre de droits ou créée
+						par l'IA. Elle ne vient ni d'un livre, ni d'un magazine, ni d'un site.
+					</span>
+				</label>
+				<button class="btn btn-sm btn-primary share-btn"><Globe size={16} /> Partager avec la communauté</button>
+			</form>
+		{/if}
+	</section>
+
 	<div>
 		{#if confirmDelete}
 			<form method="POST" action="?/supprimer" class="row">
@@ -185,6 +222,19 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.6rem;
+	}
+	.attest {
+		flex-direction: row;
+		align-items: flex-start;
+		gap: 0.5rem;
+		font-weight: 400;
+	}
+	.attest input {
+		width: auto;
+		margin-top: 0.2rem;
+	}
+	.share-btn {
+		align-self: flex-start;
 	}
 	.plan-btn {
 		align-self: end;

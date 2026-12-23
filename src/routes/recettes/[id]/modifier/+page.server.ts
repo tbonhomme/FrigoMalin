@@ -5,6 +5,8 @@ import { parseTagsColumn } from '$lib/recipe-tags';
 import { getRecipe, parseRecipePayload, updateRecipe } from '$lib/server/recipes';
 import { stockForPicker } from '$lib/server/stock';
 import { photoMeta } from '$lib/server/photos';
+import { communityBlockReason } from '$lib/community';
+import { refreshCommunityPhoto, unshareFromCommunity } from '$lib/server/community';
 
 export const load: PageServerLoad = async ({ locals, url, params, platform }) => {
 	const { household, db } = requireHousehold(locals, url);
@@ -40,6 +42,11 @@ export const actions: Actions = {
 		const existing = await getRecipe(db, household.id, params.id);
 		if (!existing) error(404, 'Recette introuvable');
 		await updateRecipe(db, household.id, params.id, input, platform?.env.BUCKET);
+		// Une adresse d'origine ajoutée = recette d'un site : elle quitte la communauté (droits d'auteur)
+		if (existing.communityAt) {
+			if (communityBlockReason(existing.source, input.sourceUrl)) await unshareFromCommunity(db, params.id, household.id);
+			else await refreshCommunityPhoto(db, platform?.env.BUCKET, household.id, params.id);
+		}
 		redirect(303, `/recettes/${params.id}`);
 	}
 };
