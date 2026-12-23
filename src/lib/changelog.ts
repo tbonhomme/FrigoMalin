@@ -25,6 +25,25 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-23-recettes-communaute',
+		version: '1.30',
+		date: '2026-12-23',
+		title: 'Recettes de la communauté',
+		summary: 'Partagez vos meilleures recettes avec toutes les familles FrigoMalin, et piochez dans les leurs.',
+		changes: [
+			{
+				kind: 'nouveau',
+				text: 'Recettes › « Recettes de la communauté » : les recettes partagées par les familles, avec recherche et catégories.',
+				href: '/recettes/communaute'
+			},
+			{ kind: 'nouveau', text: '« Copier dans mon carnet » : la recette et sa photo arrivent dans votre famille, prêtes à planifier.' },
+			{
+				kind: 'nouveau',
+				text: "Sur une de vos recettes : « Partager avec la communauté », avec votre prénom seulement. Vous pouvez la retirer à tout moment."
+			}
+		]
+	},
+	{
 		id: '2026-12-23-donner-mon-avis',
 		version: '1.29',
 		date: '2026-12-23',

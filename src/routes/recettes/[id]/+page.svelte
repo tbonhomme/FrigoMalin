@@ -8,6 +8,7 @@
 	import ShareRecipe from '$lib/components/ShareRecipe.svelte';
 	import TagList from '$lib/components/TagList.svelte';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import Globe from '@lucide/svelte/icons/globe';
 	import { siteName } from '$lib/recipe-url';
 
 	let { data, form } = $props();
@@ -110,6 +111,33 @@
 			</label>
 			<button class="btn btn-primary plan-btn">Ajouter à l'agenda</button>
 		</form>
+	</section>
+
+	<section class="card stack community">
+		<h2 class="row"><Globe size={20} strokeWidth={1.75} /> Recettes de la communauté</h2>
+		{#if r.community.shared}
+			<p class="small">
+				<strong>Partagée avec la communauté.</strong> Toutes les familles FrigoMalin peuvent la voir et la copier dans leur
+				carnet, avec votre prénom. Vos modifications sont visibles aussitôt.
+			</p>
+			<div class="row">
+				<a class="btn btn-sm" href="/recettes/communaute/{r.id}">Voir dans la communauté</a>
+				<form method="POST" action="?/retirer" use:enhance>
+					<button class="btn btn-sm btn-ghost">Retirer de la communauté</button>
+				</form>
+			</div>
+		{:else if r.community.blocked}
+			<p class="small muted">{r.community.blocked}</p>
+		{:else}
+			<p class="small muted">
+				Pour l'instant, seule votre famille voit cette recette. Partagez-la pour que toutes les familles FrigoMalin puissent
+				la voir et la copier (avec votre prénom, sans votre e-mail ni le nom de votre famille).
+				{#if r.community.photoHidden}La photo du magazine ne sera pas montrée.{/if}
+			</p>
+			<form method="POST" action="?/communaute" use:enhance>
+				<button class="btn btn-sm btn-primary"><Globe size={16} /> Partager avec la communauté</button>
+			</form>
+		{/if}
 	</section>
 
 	<div>

@@ -257,7 +257,7 @@ export const recipes = sqliteTable(
 		servings: integer('servings').notNull().default(4),
 		/** Étapes de préparation, une par ligne */
 		steps: text('steps').notNull().default(''),
-		source: text('source', { enum: ['manuel', 'magazine', 'ia', 'web'] }).notNull().default('manuel'),
+		source: text('source', { enum: ['manuel', 'magazine', 'ia', 'web', 'communaute'] }).notNull().default('manuel'),
 		/** Page web d'origine d'une recette importée par son adresse */
 		sourceUrl: text('source_url'),
 		/** Catégories (clés de $lib/recipe-tags), tableau JSON */
@@ -267,9 +267,15 @@ export const recipes = sqliteTable(
 		/** Photo de la page du magazine, gardée pour pouvoir y revenir */
 		magazinePhotoKey: text('magazine_photo_key'),
 		createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+		/** Partagée avec la communauté (toutes les familles) depuis cette date ; null = famille seule */
+		communityAt: integer('community_at', { mode: 'timestamp_ms' }),
+		/** Prénom affiché dans la communauté (celui de la personne qui a partagé) */
+		communityAuthor: text('community_author'),
+		/** Recette copiée depuis la communauté : id de la recette d'origine */
+		copiedFrom: text('copied_from'),
 		createdAt: createdAt()
 	},
-	(t) => [index('recipes_household_idx').on(t.householdId)]
+	(t) => [index('recipes_household_idx').on(t.householdId), index('recipes_community_idx').on(t.communityAt)]
 );
 
 export const recipeIngredients = sqliteTable(

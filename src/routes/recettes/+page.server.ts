@@ -29,7 +29,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			source: r.source,
 			tags: parseTagsColumn(r.tags),
 			photo: photoSrc(r.photoKey),
-			ingredientKeys: byRecipe.get(r.id) ?? []
+			ingredientKeys: byRecipe.get(r.id) ?? [],
+			shared: Boolean(r.communityAt)
 		}))
 	};
 };

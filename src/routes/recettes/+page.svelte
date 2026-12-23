@@ -5,6 +5,7 @@
 	import Search from '@lucide/svelte/icons/search';
 	import ChefHat from '@lucide/svelte/icons/chef-hat';
 	import X from '@lucide/svelte/icons/x';
+	import Globe from '@lucide/svelte/icons/globe';
 	import TagList from '$lib/components/TagList.svelte';
 	import { TAG_GROUPS } from '$lib/recipe-tags';
 	import { page } from '$app/state';
@@ -13,7 +14,7 @@
 	let { data } = $props();
 	let query = $state('');
 
-	const SOURCE = { manuel: 'Saisie', magazine: 'Magazine', ia: 'Idée IA', web: 'Site web' } as const;
+	const SOURCE = { manuel: 'Saisie', magazine: 'Magazine', ia: 'Idée IA', web: 'Site web', communaute: 'Communauté' } as const;
 
 	// Filtres par catégorie, gardés dans l'adresse (?cat=sale,apero) pour pouvoir revenir en arrière
 	const selected = $derived((page.url.searchParams.get('cat') ?? '').split(',').filter(Boolean));
@@ -58,6 +59,7 @@
 	<div class="spread">
 		<h1>Carnet de recettes</h1>
 		<div class="row">
+			<a class="btn" href="/recettes/communaute"><Globe size={18} strokeWidth={1.75} /> Recettes de la communauté</a>
 			<a class="btn" href="/recettes/nouvelle"><Plus size={18} strokeWidth={1.75} /> Nouvelle recette</a>
 			<a class="btn btn-accent" href="/recettes/idees"><Sparkles size={18} strokeWidth={2} /> Idées avec mon stock</a>
 		</div>
@@ -121,6 +123,7 @@
 					<div class="row small">
 						<span class="badge badge-neutral">{r.servings} pers.</span>
 						<span class="badge {r.source === 'ia' ? 'badge-accent' : ''}">{SOURCE[r.source]}</span>
+						{#if r.shared}<span class="badge badge-accent" title="Partagée avec la communauté"><Globe size={12} /> Partagée</span>{/if}
 						<span class="muted">{r.ingredientKeys.length} ingrédients</span>
 					</div>
 					<TagList tags={r.tags} max={4} />

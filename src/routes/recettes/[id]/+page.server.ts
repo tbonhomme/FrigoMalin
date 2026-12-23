@@ -13,6 +13,8 @@ import { toISODate } from '$lib/dates';
 import { parseTagsColumn } from '$lib/recipe-tags';
 import { deletePhoto, photoMeta, shareImageKey } from '$lib/server/photos';
 import { photoSrc } from '$lib/image';
+import { communityBlockReason } from '$lib/community';
+import { shareWithCommunity, unshareFromCommunity } from '$lib/server/community';
 
 export const load: PageServerLoad = async ({ locals, url, params, platform }) => {
 	const { household, db } = requireHousehold(locals, url);
@@ -43,6 +45,11 @@ export const load: PageServerLoad = async ({ locals, url, params, platform }) =>
 			tags: parseTagsColumn(recipe.tags),
 			photo: photoSrc(recipe.photoKey),
 			photoCredit,
+			community: {
+				shared: Boolean(recipe.communityAt),
+				blocked: household.demoExpiresAt ? 'Le partage avec la communauté est désactivé dans la démo' : communityBlockReason(recipe.source, recipe.sourceUrl),
+				photoHidden: Boolean(recipe.photoKey && recipe.photoKey === recipe.magazinePhotoKey)
+			},
 			steps: recipe.steps.split('\n').filter(Boolean),
 			ingredients: recipe.ingredients.map((i) => ({
 				name: i.name,
@@ -86,6 +93,17 @@ export const actions: Actions = {
 		);
 		if (n) await notifyFamily(db, household.id, user, 'courses', `a ajouté ${n} article${n > 1 ? 's' : ''} à la liste de courses pour « ${recipe.title} »`);
 		return { ok: n ? `${n} article(s) ajouté(s) à la liste de courses` : 'Tout est déjà en stock ou sur la liste 👍' };
+	},
+	communaute: async ({ locals, url, params }) => {
+		const { household, user, db } = requireHousehold(locals, url);
+		const err = await shareWithCommunity(db, household.id, params.id, user.name);
+		if (err) return fail(400, { message: err });
+		return { ok: 'Recette partagée avec la communauté : toutes les familles FrigoMalin peuvent la voir et la copier 🎉' };
+	},
+	retirer: async ({ locals, url, params }) => {
+		const { household, db } = requireHousehold(locals, url);
+		await unshareFromCommunity(db, params.id, household.id);
+		return { ok: 'Recette retirée de la communauté : elle reste dans votre carnet.' };
 	},
 	supprimer: async ({ locals, url, params, platform }) => {
 		const { household, db } = requireHousehold(locals, url);
