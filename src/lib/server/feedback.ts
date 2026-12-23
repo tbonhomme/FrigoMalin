@@ -1,7 +1,7 @@
 import { and, count, desc, eq, max } from 'drizzle-orm';
 import type { Database } from './db';
 import { feedback, FEEDBACK_KINDS, FEEDBACK_STATUSES, users, type FeedbackKind, type FeedbackStatus } from './db/schema';
-import { shouldAskFeedback } from '$lib/feedback';
+import { NOTIFY_AUTHOR_STATUSES, shouldAskFeedback } from '$lib/feedback';
 
 export interface FeedbackInput {
 	rating: number | null;
@@ -66,8 +66,46 @@ export async function newFeedbackCount(db: Database) {
 
 export async function setFeedbackStatus(db: Database, id: string, status: FeedbackStatus) {
 	if (!FEEDBACK_STATUSES.includes(status)) return false;
-	await db.update(feedback).set({ status }).where(and(eq(feedback.id, id)));
+	await db
+		.update(feedback)
+		.set({ status, authorUnread: NOTIFY_AUTHOR_STATUSES.includes(status) })
+		.where(eq(feedback.id, id));
 	return true;
+}
+
+/** Avis et idées d'un compte, pour suivre leur statut */
+export async function listMyFeedback(db: Database, userId: string) {
+	return db
+		.select({
+			id: feedback.id,
+			kind: feedback.kind,
+			rating: feedback.rating,
+			message: feedback.message,
+			status: feedback.status,
+			unread: feedback.authorUnread,
+			createdAt: feedback.createdAt
+		})
+		.from(feedback)
+		.where(eq(feedback.userId, userId))
+		.orderBy(desc(feedback.createdAt))
+		.limit(100);
+}
+
+/** Nombre de statuts changés que l'auteur n'a pas encore vus (point sur l'ampoule) */
+export async function myUnreadFeedback(db: Database, userId: string) {
+	const r = await db
+		.select({ n: count() })
+		.from(feedback)
+		.where(and(eq(feedback.userId, userId), eq(feedback.authorUnread, true)))
+		.get();
+	return r?.n ?? 0;
+}
+
+export async function markMyFeedbackSeen(db: Database, userId: string) {
+	await db
+		.update(feedback)
+		.set({ authorUnread: false })
+		.where(and(eq(feedback.userId, userId), eq(feedback.authorUnread, true)));
 }
 
 export async function deleteFeedback(db: Database, id: string) {

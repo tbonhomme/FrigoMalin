@@ -25,6 +25,21 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-23-boite-a-idees',
+		version: '1.31',
+		date: '2026-12-23',
+		title: 'Boîte à idées',
+		summary: "Proposez les évolutions de FrigoMalin et suivez ce qu'elles deviennent.",
+		changes: [
+			{
+				kind: 'nouveau',
+				text: "L'ampoule en haut de l'écran ouvre la boîte à idées : proposez une fonctionnalité en quelques mots.",
+				href: '/idees'
+			},
+			{ kind: 'nouveau', text: "Suivez le statut de vos idées et avis (lu, prévu, réalisé). Un point sur l'ampoule vous prévient quand l'un d'eux avance." }
+		]
+	},
+	{
 		id: '2026-12-23-recettes-communaute',
 		version: '1.30',
 		date: '2026-12-23',

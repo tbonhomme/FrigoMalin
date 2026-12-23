@@ -8,7 +8,25 @@ export const FEEDBACK_KIND_LABELS = {
 	bravo: { label: 'Un compliment', emoji: '👏' }
 } as const;
 
-export const FEEDBACK_STATUS_LABELS = { nouveau: 'Nouveau', vu: 'Vu', traite: 'Traité' } as const;
+export const FEEDBACK_STATUS_LABELS = {
+	nouveau: 'Nouveau',
+	vu: 'Lu',
+	prevu: 'Prévu',
+	traite: 'Réalisé',
+	refuse: 'Pas retenu'
+} as const;
+
+/** Statut vu par l'auteur, dans sa « Boîte à idées » */
+export const AUTHOR_STATUS = {
+	nouveau: { label: 'Envoyé', tone: 'neutral' },
+	vu: { label: 'Lu par l’équipe', tone: 'neutral' },
+	prevu: { label: 'Prévu', tone: 'accent' },
+	traite: { label: 'Réalisé 🎉', tone: 'ok' },
+	refuse: { label: 'Pas retenu', tone: 'muted' }
+} as const;
+
+/** Statuts qui méritent de prévenir l'auteur (point sur l'ampoule) */
+export const NOTIFY_AUTHOR_STATUSES: readonly string[] = ['prevu', 'traite', 'refuse'];
 
 /** L'invitation apparaît après ce nombre de jours d'utilisation */
 export const ASK_AFTER_DAYS = 5;

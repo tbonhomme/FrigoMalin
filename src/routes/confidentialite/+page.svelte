@@ -151,9 +151,9 @@
 	</section>
 
 	<section class="card stack">
-		<h2>Vos avis</h2>
+		<h2>Vos avis et vos idées</h2>
 		<p>
-			Quand vous utilisez « Donner mon avis », votre note, votre message, votre prénom, le nom de votre famille et la page
+			Quand vous utilisez « Donner mon avis » ou la boîte à idées, votre note, votre message, votre prénom, le nom de votre famille et la page
 			d'où vous écrivez sont enregistrés. Seul l'éditeur de l'appli les lit, pour améliorer FrigoMalin et vous répondre si
 			besoin. Si vous supprimez votre compte, l'avis reste mais n'est plus relié à votre compte.
 		</p>
