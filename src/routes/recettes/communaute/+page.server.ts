@@ -1,6 +1,6 @@
 import type { PageServerLoad } from './$types';
 import { requireHousehold } from '$lib/server/guards';
-import { communityPhotoKey, listCommunity } from '$lib/server/community';
+import { listCommunity } from '$lib/server/community';
 import { parseTagsColumn } from '$lib/recipe-tags';
 import { photoSrc } from '$lib/image';
 import { searchKey } from '$lib/community';
@@ -17,7 +17,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			author: r.author ?? 'Une famille',
 			mine: r.householdId === household.id,
 			tags: parseTagsColumn(r.tags),
-			photo: photoSrc(communityPhotoKey(r)),
+			photo: photoSrc(r.photoKey),
 			ingredientCount: r.ingredients.length,
 			search: searchKey([r.title, ...r.ingredients].join(' '))
 		}))

@@ -48,7 +48,8 @@ export const load: PageServerLoad = async ({ locals, url, params, platform }) =>
 			community: {
 				shared: Boolean(recipe.communityAt),
 				blocked: household.demoExpiresAt ? 'Le partage avec la communauté est désactivé dans la démo' : communityBlockReason(recipe.source, recipe.sourceUrl),
-				photoHidden: Boolean(recipe.photoKey && recipe.photoKey === recipe.magazinePhotoKey)
+				hasPhoto: Boolean(recipe.photoKey),
+				photoShown: Boolean(recipe.communityPhotoKey)
 			},
 			steps: recipe.steps.split('\n').filter(Boolean),
 			ingredients: recipe.ingredients.map((i) => ({
@@ -94,9 +95,10 @@ export const actions: Actions = {
 		if (n) await notifyFamily(db, household.id, user, 'courses', `a ajouté ${n} article${n > 1 ? 's' : ''} à la liste de courses pour « ${recipe.title} »`);
 		return { ok: n ? `${n} article(s) ajouté(s) à la liste de courses` : 'Tout est déjà en stock ou sur la liste 👍' };
 	},
-	communaute: async ({ locals, url, params }) => {
+	communaute: async ({ request, locals, url, params, platform }) => {
 		const { household, user, db } = requireHousehold(locals, url);
-		const err = await shareWithCommunity(db, household.id, params.id, user.name);
+		const attested = (await request.formData()).get('atteste') === 'oui';
+		const err = await shareWithCommunity(db, platform?.env.BUCKET, household.id, params.id, user.name, attested);
 		if (err) return fail(400, { message: err });
 		return { ok: 'Recette partagée avec la communauté : toutes les familles FrigoMalin peuvent la voir et la copier 🎉' };
 	},

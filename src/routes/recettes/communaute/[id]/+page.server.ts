@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { requireHousehold, isOwner } from '$lib/server/guards';
-import { communityPhotoKey, copyToHousehold, getCommunityRecipe, unshareFromCommunity } from '$lib/server/community';
+import { copyToHousehold, getCommunityRecipe, unshareFromCommunity } from '$lib/server/community';
 import { parseTagsColumn } from '$lib/recipe-tags';
 import { photoSrc } from '$lib/image';
 import { photoMeta } from '$lib/server/photos';
@@ -12,7 +12,7 @@ export const load: PageServerLoad = async ({ locals, url, params, platform }) =>
 	const { household, db } = requireHousehold(locals, url);
 	const r = await getCommunityRecipe(db, params.id);
 	if (!r) error(404, "Cette recette n'est plus partagée avec la communauté");
-	const photoKey = communityPhotoKey(r);
+	const photoKey = r.communityPhotoKey;
 	const { credit } = await photoMeta(platform?.env.BUCKET, photoKey);
 	const copy = await db
 		.select({ id: recipes.id })

@@ -119,6 +119,8 @@
 			<p class="small">
 				<strong>Partagée avec la communauté.</strong> Toutes les familles FrigoMalin peuvent la voir et la copier dans leur
 				carnet, avec votre prénom. Vos modifications sont visibles aussitôt.
+				{#if r.community.hasPhoto && !r.community.photoShown}La photo n'est pas montrée : seules vos propres photos, les photos libres
+					de droits et les images créées par l'IA peuvent l'être.{/if}
 			</p>
 			<div class="row">
 				<a class="btn btn-sm" href="/recettes/communaute/{r.id}">Voir dans la communauté</a>
@@ -131,11 +133,18 @@
 		{:else}
 			<p class="small muted">
 				Pour l'instant, seule votre famille voit cette recette. Partagez-la pour que toutes les familles FrigoMalin puissent
-				la voir et la copier (avec votre prénom, sans votre e-mail ni le nom de votre famille).
-				{#if r.community.photoHidden}La photo du magazine ne sera pas montrée.{/if}
+				la voir et la copier (avec votre prénom, sans votre e-mail ni le nom de votre famille). Seules vos propres photos, les
+				photos libres de droits et les images créées par l'IA sont montrées.
 			</p>
-			<form method="POST" action="?/communaute" use:enhance>
-				<button class="btn btn-sm btn-primary"><Globe size={16} /> Partager avec la communauté</button>
+			<form method="POST" action="?/communaute" class="stack" use:enhance>
+				<label class="attest small">
+					<input type="checkbox" name="atteste" value="oui" required />
+					<span>
+						J'atteste que cette recette est de moi ou de ma famille, et que sa photo est la mienne, libre de droits ou créée
+						par l'IA. Elle ne vient ni d'un livre, ni d'un magazine, ni d'un site.
+					</span>
+				</label>
+				<button class="btn btn-sm btn-primary share-btn"><Globe size={16} /> Partager avec la communauté</button>
 			</form>
 		{/if}
 	</section>
@@ -213,6 +222,19 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.6rem;
+	}
+	.attest {
+		flex-direction: row;
+		align-items: flex-start;
+		gap: 0.5rem;
+		font-weight: 400;
+	}
+	.attest input {
+		width: auto;
+		margin-top: 0.2rem;
+	}
+	.share-btn {
+		align-self: flex-start;
 	}
 	.plan-btn {
 		align-self: end;

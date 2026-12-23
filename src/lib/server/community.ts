@@ -2,16 +2,56 @@ import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm';
 import type { Database } from './db';
 import { households, recipeIngredients, recipes } from './db/schema';
 import { communityBlockReason } from '$lib/community';
+import { photoMeta } from './photos';
 
-/** Photo montrable dans la communauté : jamais la photo d'une page de magazine */
-export function communityPhotoKey(r: { photoKey: string | null; magazinePhotoKey: string | null }) {
-	return r.photoKey && r.photoKey !== r.magazinePhotoKey ? r.photoKey : null;
+/** Origines de photo partageables : photo personnelle, photo libre de droits (avec son crédit), image créée par l'IA */
+const SHARABLE_PHOTO_SOURCES = ['perso', 'libre', 'ia'];
+
+/**
+ * Photo qui peut accompagner la recette dans la communauté. Jamais une page de magazine, ni une
+ * photo d'origine inconnue (anciennes photos sans métadonnée) : droits d'auteur.
+ */
+export async function sharablePhotoKey(
+	bucket: R2Bucket | undefined,
+	r: { photoKey: string | null; magazinePhotoKey: string | null }
+): Promise<string | null> {
+	if (!r.photoKey || r.photoKey === r.magazinePhotoKey) return null;
+	const { source } = await photoMeta(bucket, r.photoKey);
+	return source && SHARABLE_PHOTO_SOURCES.includes(source) ? r.photoKey : null;
+}
+
+/** Après une modification de la recette, la photo montrée dans la communauté suit la nouvelle photo (si elle est partageable) */
+export async function refreshCommunityPhoto(db: Database, bucket: R2Bucket | undefined, householdId: string, recipeId: string) {
+	const r = await db
+		.select({ photoKey: recipes.photoKey, magazinePhotoKey: recipes.magazinePhotoKey, at: recipes.communityAt })
+		.from(recipes)
+		.where(and(eq(recipes.id, recipeId), eq(recipes.householdId, householdId)))
+		.get();
+	if (!r?.at) return;
+	await db
+		.update(recipes)
+		.set({ communityPhotoKey: await sharablePhotoKey(bucket, r) })
+		.where(and(eq(recipes.id, recipeId), eq(recipes.householdId, householdId)));
 }
 
 /** Partage une recette de la famille avec la communauté. Renvoie un message d'erreur, ou null. */
-export async function shareWithCommunity(db: Database, householdId: string, recipeId: string, authorName: string) {
+export async function shareWithCommunity(
+	db: Database,
+	bucket: R2Bucket | undefined,
+	householdId: string,
+	recipeId: string,
+	authorName: string,
+	attested: boolean
+) {
+	if (!attested) return 'Cochez la case pour confirmer que la recette et la photo sont bien à vous';
 	const r = await db
-		.select({ source: recipes.source, sourceUrl: recipes.sourceUrl, demo: households.demoExpiresAt })
+		.select({
+			source: recipes.source,
+			sourceUrl: recipes.sourceUrl,
+			photoKey: recipes.photoKey,
+			magazinePhotoKey: recipes.magazinePhotoKey,
+			demo: households.demoExpiresAt
+		})
 		.from(recipes)
 		.innerJoin(households, eq(households.id, recipes.householdId))
 		.where(and(eq(recipes.id, recipeId), eq(recipes.householdId, householdId)))
@@ -22,7 +62,7 @@ export async function shareWithCommunity(db: Database, householdId: string, reci
 	if (blocked) return blocked;
 	await db
 		.update(recipes)
-		.set({ communityAt: new Date(), communityAuthor: authorName.slice(0, 80) })
+		.set({ communityAt: new Date(), communityAuthor: authorName.slice(0, 80), communityPhotoKey: await sharablePhotoKey(bucket, r) })
 		.where(and(eq(recipes.id, recipeId), eq(recipes.householdId, householdId)));
 	return null;
 }
@@ -31,7 +71,7 @@ export async function shareWithCommunity(db: Database, householdId: string, reci
 export async function unshareFromCommunity(db: Database, recipeId: string, householdId?: string) {
 	await db
 		.update(recipes)
-		.set({ communityAt: null, communityAuthor: null })
+		.set({ communityAt: null, communityAuthor: null, communityPhotoKey: null })
 		.where(householdId ? and(eq(recipes.id, recipeId), eq(recipes.householdId, householdId)) : eq(recipes.id, recipeId));
 }
 
@@ -43,8 +83,7 @@ export async function listCommunity(db: Database) {
 			title: recipes.title,
 			servings: recipes.servings,
 			tags: recipes.tags,
-			photoKey: recipes.photoKey,
-			magazinePhotoKey: recipes.magazinePhotoKey,
+			photoKey: recipes.communityPhotoKey,
 			author: recipes.communityAuthor,
 			at: recipes.communityAt
 		})
@@ -81,11 +120,11 @@ export async function getCommunityRecipe(db: Database, id: string) {
 /** La photo appartient-elle à une recette partagée avec la communauté ? (accès en lecture) */
 export async function isCommunityPhoto(db: Database, key: string) {
 	const r = await db
-		.select({ photoKey: recipes.photoKey, magazinePhotoKey: recipes.magazinePhotoKey })
+		.select({ id: recipes.id })
 		.from(recipes)
-		.where(and(eq(recipes.photoKey, key), isNotNull(recipes.communityAt)))
+		.where(and(eq(recipes.communityPhotoKey, key), isNotNull(recipes.communityAt)))
 		.get();
-	return Boolean(r && communityPhotoKey(r));
+	return Boolean(r);
 }
 
 /** Copie une recette de la communauté dans une famille (avec sa photo). Renvoie l'id de la copie. */
@@ -106,7 +145,8 @@ export async function copyToHousehold(
 	if (already) return already.id;
 
 	let photoKey: string | null = null;
-	const fromKey = communityPhotoKey(src);
+	// Seule la photo autorisée dans la communauté est copiée
+	const fromKey = src.communityPhotoKey;
 	if (bucket && fromKey) {
 		const obj = await bucket.get(fromKey).catch(() => null);
 		if (obj) {

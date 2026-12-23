@@ -271,6 +271,8 @@ export const recipes = sqliteTable(
 		communityAt: integer('community_at', { mode: 'timestamp_ms' }),
 		/** Prénom affiché dans la communauté (celui de la personne qui a partagé) */
 		communityAuthor: text('community_author'),
+		/** Photo montrée dans la communauté : seulement une photo personnelle, libre de droits ou créée par l'IA */
+		communityPhotoKey: text('community_photo_key'),
 		/** Recette copiée depuis la communauté : id de la recette d'origine */
 		copiedFrom: text('copied_from'),
 		createdAt: createdAt()

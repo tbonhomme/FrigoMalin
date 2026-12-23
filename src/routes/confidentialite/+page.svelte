@@ -144,8 +144,9 @@
 			(titre, ingrédients, étapes, catégories et photo) devient visible par toutes les familles inscrites sur FrigoMalin, qui
 			peuvent la copier dans leur carnet. Seul le prénom de la personne qui a partagé est affiché, jamais son e-mail ni le nom
 			de sa famille. Vous pouvez la retirer à tout moment ; les copies déjà faites restent chez les familles qui les ont
-			faites. Les recettes numérisées d'un magazine ou importées d'un site ne peuvent pas être partagées (droits d'auteur), et
-			l'éditeur peut retirer une recette de la communauté.
+			faites. Pour respecter les droits d'auteur, les recettes numérisées d'un magazine ou importées d'un site ne peuvent pas
+			être partagées, seules les photos personnelles, libres de droits ou créées par l'IA sont montrées, et la personne qui
+			partage atteste que la recette et la photo lui appartiennent. L'éditeur peut retirer une recette de la communauté.
 		</p>
 	</section>
 

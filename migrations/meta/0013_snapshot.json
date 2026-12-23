@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "2f21ad55-8e9a-4276-ad25-46c2da4adf5a",
+  "id": "99132010-97a5-4247-8a63-aec0a5b19f2a",
   "prevId": "3b185f04-4884-42c3-afa8-f9389296ede1",
   "tables": {
     "ai_usage": {
@@ -1152,6 +1152,13 @@
         },
         "community_author": {
           "name": "community_author",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "community_photo_key": {
+          "name": "community_photo_key",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
