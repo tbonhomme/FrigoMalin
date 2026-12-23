@@ -227,6 +227,47 @@ export const feedback = sqliteTable(
 	(t) => [index('feedback_created_idx').on(t.createdAt), index('feedback_user_idx').on(t.userId)]
 );
 
+/** Annonces (superutilisateur à toutes les familles, ou administrateur à sa famille) : une fenêtre affichée une fois à chaque compte, entre deux dates */
+export const announcements = sqliteTable(
+	'announcements',
+	{
+		id: text('id').primaryKey(),
+		/** null = annonce de FrigoMalin (superutilisateur) à toutes les familles ; sinon annonce d'un administrateur à sa famille */
+		householdId: text('household_id').references(() => households.id, { onDelete: 'cascade' }),
+		/** Prénom de l'administrateur qui signe une annonce de famille */
+		authorName: text('author_name'),
+		title: text('title').notNull(),
+		/** Texte simple, retours à la ligne gardés (pas de HTML) */
+		body: text('body').notNull().default(''),
+		buttonLabel: text('button_label'),
+		/** Adresse du bouton : page de l'appli (/…) ou site en https */
+		buttonUrl: text('button_url'),
+		startsAt: integer('starts_at', { mode: 'timestamp_ms' }).notNull(),
+		/** null = jusqu'à l'arrêt */
+		endsAt: integer('ends_at', { mode: 'timestamp_ms' }),
+		/** Arrêtée par le superutilisateur */
+		stoppedAt: integer('stopped_at', { mode: 'timestamp_ms' }),
+		createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+		createdAt: createdAt()
+	},
+	(t) => [index('announcements_starts_idx').on(t.startsAt), index('announcements_household_idx').on(t.householdId)]
+);
+
+/** Qui a déjà vu (et fermé) quelle annonce */
+export const announcementViews = sqliteTable(
+	'announcement_views',
+	{
+		announcementId: text('announcement_id')
+			.notNull()
+			.references(() => announcements.id, { onDelete: 'cascade' }),
+		userId: text('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		seenAt: createdAt()
+	},
+	(t) => [primaryKey({ columns: [t.announcementId, t.userId] })]
+);
+
 /** Journal des appels Workers AI, pour suivre la consommation de neurones */
 export const aiUsage = sqliteTable(
 	'ai_usage',

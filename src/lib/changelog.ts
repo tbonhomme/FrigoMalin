@@ -25,6 +25,21 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-23-annonces',
+		version: '1.32',
+		date: '2026-12-23',
+		title: 'Annonces',
+		summary: "Les messages importants de l'équipe FrigoMalin ou de votre famille s'affichent dans une petite fenêtre, une seule fois.",
+		changes: [
+			{ kind: 'nouveau', text: "Une annonce de l'équipe s'ouvre à votre visite ; fermez-la et elle ne revient plus." },
+			{
+				kind: 'nouveau',
+				text: "Administrateurs de famille : Admin › Annonces pour afficher un message à toute votre famille (avec aperçu, dates de début et de fin).",
+				href: '/admin/annonces'
+			}
+		]
+	},
+	{
 		id: '2026-12-23-boite-a-idees',
 		version: '1.31',
 		date: '2026-12-23',
