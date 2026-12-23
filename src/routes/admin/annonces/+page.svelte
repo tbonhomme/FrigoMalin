@@ -20,6 +20,14 @@
 	const fmt = (iso: string) =>
 		new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 	let confirmDelete = $state<string | null>(null);
+
+	// « Revoir la fenêtre » : la montre telle que les membres la voient, sans rien enregistrer
+	let review = $state<(typeof data.items)[number] | null>(null);
+	let reviewDialog: HTMLDialogElement | undefined = $state();
+	$effect(() => {
+		if (review && reviewDialog && !reviewDialog.open) reviewDialog.showModal();
+	});
+	const fromLabel = $derived(data.portee === 'toutes' ? 'L’équipe FrigoMalin' : `${data.me}, pour toute la famille`);
 </script>
 
 <svelte:head><title>Annonces · FrigoMalin</title></svelte:head>
@@ -97,7 +105,7 @@
 					{body}
 					buttonLabel={previewUrl ? buttonLabel : null}
 					buttonUrl={previewUrl}
-					from={data.portee === 'toutes' ? 'L’équipe FrigoMalin' : `${data.me}, pour toute la famille`}
+					from={fromLabel}
 				/>
 			</div>
 			{#if buttonUrl && !previewUrl}<p class="small alert">Lien non accepté : une page de l'appli (/…) ou une adresse en https://</p>{/if}
@@ -118,6 +126,7 @@
 					{#if a.buttonUrl}· bouton « {a.buttonLabel} » → {a.buttonUrl}{/if}
 				</p>
 				<div class="row">
+					<button type="button" class="btn btn-sm" onclick={() => (review = a)}>Revoir la fenêtre</button>
 					{#if a.state === 'en-cours' || a.state === 'programmee'}
 						<form method="POST" action="?/arreter" use:enhance>
 							<input type="hidden" name="id" value={a.id} />
@@ -143,7 +152,31 @@
 	</section>
 </div>
 
+<dialog bind:this={reviewDialog} class="review-dialog" aria-labelledby="annonce-titre" onclose={() => (review = null)}>
+	{#if review}
+		<AnnouncementCard
+			title={review.title}
+			body={review.body}
+			buttonLabel={review.buttonLabel}
+			buttonUrl={review.buttonUrl}
+			from={fromLabel}
+			onclose={() => reviewDialog?.close()}
+		/>
+	{/if}
+</dialog>
+
 <style>
+	.review-dialog {
+		width: min(460px, calc(100vw - 2rem));
+		border: none;
+		border-radius: var(--radius-card);
+		background: var(--bg-card);
+		color: var(--text-main);
+		padding: 1.5rem 1.25rem;
+	}
+	.review-dialog::backdrop {
+		background: rgba(15, 23, 42, 0.55);
+	}
 	.tabs {
 		display: flex;
 		gap: 0.4rem;

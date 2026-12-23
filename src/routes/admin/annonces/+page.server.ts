@@ -64,7 +64,11 @@ export const actions: Actions = {
 		await createAnnouncement(a.db, a.user.id, scope, a.user.name, input);
 		const later = input.startsAt.getTime() > Date.now() + 60_000;
 		const who = scope ? 'chaque membre de la famille' : 'chaque personne';
-		return { ok: later ? 'Annonce programmée.' : `Annonce diffusée : ${who} la verra à sa prochaine visite.` };
+		return {
+			ok: later
+				? 'Annonce programmée : elle s’ouvrira chez chacun, vous compris, à partir de la date de début.'
+				: `Annonce diffusée : elle s’ouvre chez vous maintenant, et ${who} la verra à sa prochaine visite.`
+		};
 	},
 	arreter: async (event) => {
 		const a = access(event);

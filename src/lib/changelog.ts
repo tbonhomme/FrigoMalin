@@ -25,6 +25,17 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-23-annonce-auteur',
+		version: '1.32.1',
+		date: '2026-12-23',
+		title: 'Annonces : vous voyez aussi la vôtre',
+		summary: "L'auteur d'une annonce la voit s'ouvrir une fois, comme tout le monde.",
+		changes: [
+			{ kind: 'amelioration', text: "Après avoir diffusé une annonce, elle s'ouvre aussi chez vous : vous vérifiez qu'elle est bien partie." },
+			{ kind: 'amelioration', text: '« Revoir la fenêtre » dans Admin › Annonces, pour la remontrer à tout moment.' }
+		]
+	},
+	{
 		id: '2026-12-23-annonces',
 		version: '1.32',
 		date: '2026-12-23',
