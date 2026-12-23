@@ -13,6 +13,7 @@
 	import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
 	import Shield from '@lucide/svelte/icons/shield';
 	import Megaphone from '@lucide/svelte/icons/megaphone';
+	import Lightbulb from '@lucide/svelte/icons/lightbulb';
 	import Bell from '@lucide/svelte/icons/bell';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import { onMount } from 'svelte';
@@ -78,6 +79,18 @@
 			>
 				<Bell size={20} strokeWidth={1.75} />
 				{#if data.bell}<span class="bell-count num">{data.bell > 9 ? '9+' : data.bell}</span>{/if}
+			</a>
+		{/if}
+		{#if data.user && data.household && !data.household.pendingSince}
+			<a
+				class="news"
+				class:active={page.url.pathname === '/idees'}
+				href="/idees?depuis={encodeURIComponent(page.url.pathname)}"
+				title="Boîte à idées : proposer une évolution"
+				aria-label={data.ideas ? 'Boîte à idées (une de vos idées a avancé)' : 'Boîte à idées : proposer une évolution'}
+			>
+				<Lightbulb size={20} strokeWidth={1.75} />
+				{#if data.ideas}<span class="news-dot"></span>{/if}
 			</a>
 		{/if}
 		<a

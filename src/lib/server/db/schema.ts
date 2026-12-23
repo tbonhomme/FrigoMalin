@@ -201,7 +201,7 @@ export const passwordResets = sqliteTable(
 
 export const FEEDBACK_KINDS = ['probleme', 'idee', 'bravo'] as const;
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
-export const FEEDBACK_STATUSES = ['nouveau', 'vu', 'traite'] as const;
+export const FEEDBACK_STATUSES = ['nouveau', 'vu', 'prevu', 'traite', 'refuse'] as const;
 export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
 
 /** Avis des utilisateurs (« Donner mon avis »), lus par le superutilisateur */
@@ -220,9 +220,11 @@ export const feedback = sqliteTable(
 		/** Page d'où l'avis a été donné */
 		page: text('page'),
 		status: text('status', { enum: FEEDBACK_STATUSES }).notNull().default('nouveau'),
+		/** Le statut a changé (prévu, réalisé, pas retenu) depuis la dernière visite de l'auteur dans « Boîte à idées » */
+		authorUnread: integer('author_unread', { mode: 'boolean' }).notNull().default(false),
 		createdAt: createdAt()
 	},
-	(t) => [index('feedback_created_idx').on(t.createdAt)]
+	(t) => [index('feedback_created_idx').on(t.createdAt), index('feedback_user_idx').on(t.userId)]
 );
 
 /** Journal des appels Workers AI, pour suivre la consommation de neurones */
