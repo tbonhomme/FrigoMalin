@@ -6,6 +6,7 @@
 	import { page, updated } from '$app/state';
 	import { beforeNavigate } from '$app/navigation';
 	import Wordmark from '$lib/components/Wordmark.svelte';
+	import AnnouncementDialog from '$lib/components/AnnouncementDialog.svelte';
 	import House from '@lucide/svelte/icons/house';
 	import Refrigerator from '@lucide/svelte/icons/refrigerator';
 	import BookOpen from '@lucide/svelte/icons/book-open';
@@ -149,6 +150,7 @@
 			{/each}
 		</nav>
 	{/if}
+	{#if data.announcement}<AnnouncementDialog announcement={data.announcement} />{/if}
 </div>
 
 <style>

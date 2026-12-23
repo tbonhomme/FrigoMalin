@@ -157,6 +157,10 @@
 			d'où vous écrivez sont enregistrés. Seul l'éditeur de l'appli les lit, pour améliorer FrigoMalin et vous répondre si
 			besoin. Si vous supprimez votre compte, l'avis reste mais n'est plus relié à votre compte.
 		</p>
+		<p>
+			Quand vous fermez une annonce de l'équipe, FrigoMalin retient seulement que votre compte l'a vue (et quand), pour ne pas
+			vous la remontrer. Cette trace disparaît avec votre compte.
+		</p>
 	</section>
 
 	<section class="card stack">

@@ -6,6 +6,7 @@
 	import Users from '@lucide/svelte/icons/users';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import MessageSquareHeart from '@lucide/svelte/icons/message-square-heart';
+	import Megaphone from '@lucide/svelte/icons/megaphone';
 	import SendLink from '$lib/components/SendLink.svelte';
 	import { familyInviteMessage } from '$lib/access';
 
@@ -71,6 +72,18 @@
 			<span>
 				<strong>Avis des utilisateurs</strong>
 				<span class="muted small">Notes, idées et problèmes signalés</span>
+			</span>
+		</a>
+	{/if}
+
+	{#if !data.household?.demoExpiresAt}
+		<a class="card owner-link" href="/admin/annonces">
+			<Megaphone size={22} />
+			<span>
+				<strong>Annonces</strong>
+				<span class="muted small">
+					{data.isOwner ? 'Diffuser un message à toutes les familles ou à la vôtre' : 'Afficher un message à toute votre famille'}
+				</span>
 			</span>
 		</a>
 	{/if}
