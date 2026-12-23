@@ -122,6 +122,7 @@
 			<a href="/confidentialite#mentions-legales">Mentions légales</a>
 			<a href="/credits">Crédits</a>
 			<a href="/nouveautes">Nouveautés</a>
+			{#if data.user}<a href="/avis?depuis={encodeURIComponent(page.url.pathname)}">Donner mon avis</a>{/if}
 		</footer>
 	</main>
 

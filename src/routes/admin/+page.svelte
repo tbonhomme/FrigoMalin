@@ -5,6 +5,7 @@
 	import Mail from '@lucide/svelte/icons/mail';
 	import Users from '@lucide/svelte/icons/users';
 	import KeyRound from '@lucide/svelte/icons/key-round';
+	import MessageSquareHeart from '@lucide/svelte/icons/message-square-heart';
 	import SendLink from '$lib/components/SendLink.svelte';
 	import { familyInviteMessage } from '$lib/access';
 
@@ -63,6 +64,13 @@
 			<span>
 				<strong>Toutes les familles</strong>
 				<span class="muted small">Superutilisateur : prévenir puis supprimer une famille</span>
+			</span>
+		</a>
+		<a class="card owner-link" href="/admin/avis">
+			<MessageSquareHeart size={22} />
+			<span>
+				<strong>Avis des utilisateurs</strong>
+				<span class="muted small">Notes, idées et problèmes signalés</span>
 			</span>
 		</a>
 	{/if}

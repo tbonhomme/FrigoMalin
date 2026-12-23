@@ -31,6 +31,8 @@ export const users = sqliteTable('users', {
 	email: text('email').notNull().unique(),
 	name: text('name').notNull(),
 	passwordHash: text('password_hash').notNull(),
+	/** Dernière invitation à donner son avis (répondue ou « plus tard ») */
+	feedbackAskedAt: integer('feedback_asked_at', { mode: 'timestamp_ms' }),
 	createdAt: createdAt()
 });
 
@@ -195,6 +197,32 @@ export const passwordResets = sqliteTable(
 		createdAt: createdAt()
 	},
 	(t) => [index('password_resets_user_idx').on(t.userId)]
+);
+
+export const FEEDBACK_KINDS = ['probleme', 'idee', 'bravo'] as const;
+export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
+export const FEEDBACK_STATUSES = ['nouveau', 'vu', 'traite'] as const;
+export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
+
+/** Avis des utilisateurs (« Donner mon avis »), lus par le superutilisateur */
+export const feedback = sqliteTable(
+	'feedback',
+	{
+		id: text('id').primaryKey(),
+		userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+		householdId: text('household_id').references(() => households.id, { onDelete: 'set null' }),
+		/** Prénom au moment de l'avis (gardé si le compte est supprimé) */
+		authorName: text('author_name').notNull(),
+		/** Note de 1 à 5, facultative */
+		rating: integer('rating'),
+		kind: text('kind', { enum: FEEDBACK_KINDS }).notNull(),
+		message: text('message').notNull().default(''),
+		/** Page d'où l'avis a été donné */
+		page: text('page'),
+		status: text('status', { enum: FEEDBACK_STATUSES }).notNull().default('nouveau'),
+		createdAt: createdAt()
+	},
+	(t) => [index('feedback_created_idx').on(t.createdAt)]
 );
 
 /** Journal des appels Workers AI, pour suivre la consommation de neurones */
