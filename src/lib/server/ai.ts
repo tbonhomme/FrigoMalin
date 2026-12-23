@@ -132,9 +132,9 @@ async function runChat(
 	maxTokens = 2500,
 	onCall?: OnAiCall
 ): Promise<string> {
-	if (!env.AI) throw new AiError("L'IA n'est pas configurée sur ce serveur");
-	let last: unknown;
-	for (const model of models) {
+	if (!env.AI && !env.GROQ_API_KEY) throw new AiError("L'IA n'est pas configurée sur ce serveur");
+	let last: unknown = new AiError("L'IA n'est pas configurée sur ce serveur");
+	for (const model of env.AI ? models : []) {
 		try {
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
 			const res: any = await (env.AI as any).run(model, {
@@ -160,7 +160,59 @@ async function runChat(
 			if (!isModelUnavailable(raw)) break;
 		}
 	}
+	// IA de secours (offre gratuite Groq) : prend le relais quand Workers AI n'a plus de
+	// neurones gratuits, est saturé ou ne répond pas
+	if (env.GROQ_API_KEY) {
+		try {
+			return await runGroq(env, messages, maxTokens, onCall);
+		} catch (e) {
+			console.error('Groq :', e instanceof Error ? e.message : e);
+		}
+	}
 	throw friendlyAiError(last);
+}
+
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+/** Modèles de l'offre gratuite Groq (le premier lit aussi les images) */
+const DEFAULT_GROQ_VISION_MODELS = ['qwen/qwen3.8-27b'];
+const DEFAULT_GROQ_TEXT_MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b'];
+/** Préfixe des appels Groq dans le journal : ils ne comptent pas dans les neurones Cloudflare */
+export const GROQ_PREFIX = 'groq:';
+
+export function hasImage(messages: unknown[]): boolean {
+	return (messages as { content: unknown }[]).some(
+		(m) => Array.isArray(m.content) && (m.content as { type?: string }[]).some((p) => p.type === 'image_url')
+	);
+}
+
+async function runGroq(env: Env, messages: unknown[], maxTokens: number, onCall?: OnAiCall): Promise<string> {
+	const models = hasImage(messages)
+		? modelList(env.GROQ_MODEL_VISION, DEFAULT_GROQ_VISION_MODELS)
+		: modelList(env.GROQ_MODEL_TEXT, DEFAULT_GROQ_TEXT_MODELS);
+	let last: unknown;
+	for (const model of models) {
+		try {
+			const res = await fetch(GROQ_URL, {
+				method: 'POST',
+				headers: { authorization: `Bearer ${env.GROQ_API_KEY}`, 'content-type': 'application/json' },
+				body: JSON.stringify({ model, messages, max_completion_tokens: maxTokens, temperature: 0.3 }),
+				signal: AbortSignal.timeout(90_000)
+			});
+			if (!res.ok) throw new Error(`${model} HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+			const data = await res.json();
+			const text = aiResponseText(data);
+			if (text == null) throw new Error(`${model} : réponse vide`);
+			// Compté pour la famille comme le modèle Cloudflare équivalent, mais pas dans les neurones Cloudflare
+			const usage = callUsage(DEFAULT_TEXT_MODELS[0], messages, text, (data as { usage?: unknown }).usage);
+			onCall?.({ ...usage, model: GROQ_PREFIX + model });
+			return text;
+		} catch (e) {
+			last = e;
+			// Clé refusée : inutile d'essayer les autres modèles
+			if (e instanceof Error && / HTTP 401 /.test(e.message)) break;
+		}
+	}
+	throw last;
 }
 
 /** Extrait le premier objet JSON d'une réponse (tolère ```json, <think>, texte autour) */

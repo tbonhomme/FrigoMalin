@@ -5,7 +5,7 @@ import { extractRecipeFromText, friendlyAiError } from '$lib/server/ai';
 import { aiUsageRecorder } from '$lib/server/ai-usage';
 import { assertAiAllowed } from '$lib/server/ai-quota';
 import { fetchRecipePage } from '$lib/server/recipe-url';
-import { pageText, pageTitle, recipeFromHtml } from '$lib/recipe-url';
+import { isBotChallenge, pageText, pageTitle, recipeFromHtml, recipeFromMarkup } from '$lib/recipe-url';
 
 /**
  * Import d'une recette depuis l'adresse d'une page web.
@@ -20,7 +20,9 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 
 	try {
 		const page = await fetchRecipePage(body.url.slice(0, 2000));
-		const found = recipeFromHtml(page.html);
+		if (isBotChallenge(page.html))
+			return json({ message: 'Ce site bloque la lecture automatique de ses pages : copiez la recette à la main' }, { status: 422 });
+		const found = recipeFromHtml(page.html) ?? recipeFromMarkup(page.html);
 		if (found) return json({ recipe: found, sourceUrl: page.url, via: 'page' });
 
 		const text = pageText(page.html);

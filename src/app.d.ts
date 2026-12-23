@@ -36,6 +36,10 @@ declare global {
 				OWNER_EMAILS?: string;
 				/** Code de secours du superutilisateur (mot de passe oublié), 16 caractères minimum */
 				OWNER_RECOVERY_CODE?: string;
+				/** IA de secours gratuite (Groq), quand Workers AI n'a plus de neurones */
+				GROQ_API_KEY?: string;
+				GROQ_MODEL_VISION?: string;
+				GROQ_MODEL_TEXT?: string;
 			};
 			ctx: ExecutionContext;
 			caches: CacheStorage & { default: Cache };

@@ -91,7 +91,8 @@ export const load: PageServerLoad = async ({ locals, url, platform }) => {
 		},
 		bindings: {
 			d1: Boolean(platform?.env.DB),
-			ai: Boolean(platform?.env.AI)
+			ai: Boolean(platform?.env.AI),
+			groq: Boolean(platform?.env.GROQ_API_KEY)
 		}
 	};
 };

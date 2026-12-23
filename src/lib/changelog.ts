@@ -25,6 +25,23 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-22-ia-de-secours',
+		version: '1.27',
+		date: '2026-12-22',
+		title: 'Une IA de secours',
+		summary: "Quand l'IA gratuite de Cloudflare a tout utilisé pour la journée, une seconde IA gratuite prend le relais.",
+		changes: [
+			{
+				kind: 'nouveau',
+				text: "Numérisation, idées de recettes et import par adresse : si l'IA principale n'a plus de crédits, est saturée ou ne répond pas, l'IA de secours (Groq, offre gratuite) prend le relais. Les crédits de chaque famille restent les mêmes."
+			},
+			{
+				kind: 'amelioration',
+				text: "Import par adresse : plus de sites lus sans IA (recettes décrites dans la page elle-même, blogs WordPress), et un message clair quand un site bloque la lecture automatique."
+			}
+		]
+	},
+	{
 		id: '2026-12-22-mot-de-passe-oublie',
 		version: '1.26',
 		date: '2026-12-22',
