@@ -29,7 +29,10 @@
 		{#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
 		<input type="hidden" name="invitation" value={data.token ?? ''} />
 		<!-- champ piège pour les robots, invisible pour les personnes -->
-		<input class="trap" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" />
+		<!-- Piège à robots : masqué (display: none) pour que le remplissage automatique des navigateurs l'ignore -->
+		<div class="trap" aria-hidden="true">
+			<input name="fm_piege" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" />
+		</div>
 		{#if !invited}
 			<label>
 				Nom de la famille
@@ -56,10 +59,6 @@
 
 <style>
 	.trap {
-		position: absolute;
-		left: -9999px;
-		width: 1px;
-		height: 1px;
-		opacity: 0;
+		display: none;
 	}
 </style>

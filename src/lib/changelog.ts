@@ -25,6 +25,22 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-23-envoyer-invitation',
+		version: '1.28',
+		date: '2026-12-23',
+		title: 'Inviter par WhatsApp, SMS ou e-mail',
+		summary: "L'invitation est plus claire : FrigoMalin crée le lien, vous l'envoyez par le moyen de votre choix.",
+		changes: [
+			{
+				kind: 'amelioration',
+				text: 'Admin › Inviter un membre : boutons « Copier le message », « Copier le lien », WhatsApp, SMS et « Ma messagerie ».',
+				href: '/admin'
+			},
+			{ kind: 'amelioration', text: 'Même chose pour les liens « nouveau mot de passe ».' },
+			{ kind: 'correction', text: "« Inscription refusée » quand le navigateur remplissait le formulaire tout seul : c'est corrigé." }
+		]
+	},
+	{
 		id: '2026-12-22-ia-de-secours',
 		version: '1.27',
 		date: '2026-12-22',

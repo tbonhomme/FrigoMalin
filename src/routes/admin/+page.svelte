@@ -5,26 +5,21 @@
 	import Mail from '@lucide/svelte/icons/mail';
 	import Users from '@lucide/svelte/icons/users';
 	import KeyRound from '@lucide/svelte/icons/key-round';
+	import SendLink from '$lib/components/SendLink.svelte';
+	import { familyInviteMessage } from '$lib/access';
 
 	let { data, form } = $props();
 
-	// Invitation par e-mail : le serveur crée le lien du foyer, puis la messagerie s'ouvre avec l'e-mail rédigé
-	let mailBusy = $state(false);
-	const openMail: import('@sveltejs/kit').SubmitFunction = () => {
-		mailBusy = true;
-		return async ({ result, update }) => {
-			mailBusy = false;
+	// FrigoMalin n'envoie pas d'e-mail : le serveur crée le lien, puis l'administrateur l'envoie (copie, WhatsApp, SMS, messagerie)
+	let busy = $state(false);
+	const prepare: import('@sveltejs/kit').SubmitFunction = () => {
+		busy = true;
+		return async ({ update }) => {
+			busy = false;
 			await update();
-			if (result.type === 'success' && typeof result.data?.mailto === 'string') window.location.href = result.data.mailto;
+			document.getElementById('lien-pret')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 		};
 	};
-	let copied = $state<string | null>(null);
-
-	async function copy(link: string) {
-		await navigator.clipboard.writeText(link);
-		copied = link;
-		setTimeout(() => (copied = null), 2000);
-	}
 
 	const fmt = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 </script>
@@ -36,11 +31,8 @@
 	{#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
 	{#if form?.ok}<p class="alert alert-ok" role="status">{form.ok}</p>{/if}
 
-	{#if form?.resetLink}
-		<div class="link-box reset-link">
-			<code>{form.resetLink}</code>
-			<button class="btn btn-sm" onclick={() => copy(form.resetLink)}>{copied === form.resetLink ? 'Copié ✓' : 'Copier'}</button>
-		</div>
+	{#if form?.share}
+		<div id="lien-pret"><SendLink message={form.share} /></div>
 	{/if}
 
 	{#if data.resetRequests.length}
@@ -53,9 +45,9 @@
 						<div class="muted small">{r.email} · le {fmt(r.at)}</div>
 					</div>
 					{#if r.resettable}
-						<form method="POST" action="?/motdepasse" use:enhance={openMail}>
+						<form method="POST" action="?/motdepasse" use:enhance={prepare}>
 							<input type="hidden" name="userId" value={r.userId} />
-							<button class="btn btn-sm btn-primary" disabled={mailBusy}>Envoyer un lien</button>
+							<button class="btn btn-sm btn-primary" disabled={busy}>Envoyer un lien</button>
 						</form>
 					{:else}
 						<span class="muted small">Le superutilisateur s'en charge</span>
@@ -93,11 +85,11 @@
 						</select>
 					</form>
 					{#if m.resettable}
-						<form method="POST" action="?/motdepasse" use:enhance={openMail}>
+						<form method="POST" action="?/motdepasse" use:enhance={prepare}>
 							<input type="hidden" name="userId" value={m.id} />
 							<button
 								class="btn btn-icon btn-ghost"
-								disabled={mailBusy}
+								disabled={busy}
 								title="Envoyer à {m.name} un lien pour changer de mot de passe"
 								aria-label="Envoyer à {m.name} un lien pour changer de mot de passe"
 							>
@@ -117,56 +109,48 @@
 	</section>
 
 	<section class="card stack">
-		<h2>Invitations</h2>
+		<h2 class="row"><Mail size={20} strokeWidth={1.75} /> Inviter un membre de la famille</h2>
 		{#if data.household?.demoExpiresAt}
 			<p class="muted small">Les invitations sont désactivées dans la démo. Créez votre famille gratuitement pour inviter les vôtres.</p>
 		{:else}
-			<form method="POST" action="?/inviter" class="row" use:enhance>
-				<select name="role" aria-label="Rôle de la personne invitée" style="max-width: 220px">
-					<option value="member">Membre</option>
-					<option value="admin">Administrateur</option>
-				</select>
-				<button class="btn btn-primary">Créer un lien d'invitation</button>
+			<p class="muted small">
+				FrigoMalin crée un lien d'inscription réservé à votre famille (valable {7} jours, pour une personne).
+				<strong>C'est vous qui l'envoyez</strong> : par WhatsApp, SMS, ou en copiant le message dans votre messagerie.
+			</p>
+			<form class="invite-mail" method="POST" action="?/inviter" use:enhance={prepare}>
+				<label>Prénom (facultatif) <input name="firstName" maxlength="60" placeholder="Sophie" /></label>
+				<label>E-mail (facultatif) <input name="email" type="email" placeholder="prenom@exemple.fr" autocomplete="off" /></label>
+				<label>
+					Rôle
+					<select name="role">
+						<option value="member">Membre</option>
+						<option value="admin">Administrateur</option>
+					</select>
+				</label>
+				<button class="btn btn-primary" disabled={busy}>Créer le lien d'invitation</button>
 			</form>
 		{/if}
+		{#if data.invitations.length}
+			<h3 class="small muted">Invitations en attente</h3>
+		{/if}
 		{#each data.invitations as inv (inv.id)}
-			<div class="spread invite">
-				<div class="link-box">
-					<code>{inv.link}</code>
-					<div class="muted small">
-						{inv.role === 'admin' ? 'Administrateur' : 'Membre'} · valable jusqu'au {fmt(inv.expiresAt)}
+			<div class="stack invite">
+				<div class="spread">
+					<div class="link-box">
+						<code>{inv.link}</code>
+						<div class="muted small">
+							{inv.role === 'admin' ? 'Administrateur' : 'Membre'} · valable jusqu'au {fmt(inv.expiresAt)}
+						</div>
 					</div>
-				</div>
-				<div class="row">
-					<button class="btn btn-sm" type="button" onclick={() => copy(inv.link)}>
-						{copied === inv.link ? 'Copié ✓' : 'Copier'}
-					</button>
 					<form method="POST" action="?/revoquer" use:enhance>
 						<input type="hidden" name="id" value={inv.id} />
 						<button class="btn btn-sm btn-danger">Révoquer</button>
 					</form>
 				</div>
+				<SendLink compact message={familyInviteMessage(inv.link, data.household?.name ?? '', '', data.user?.name ?? '')} />
 			</div>
-		{:else}
-			<p class="muted small">Aucune invitation en attente.</p>
 		{/each}
 	</section>
-
-	{#if !data.household?.demoExpiresAt}
-		<section class="card stack">
-			<h2 class="row"><Mail size={20} strokeWidth={1.75} /> Inviter un membre de la famille par e-mail</h2>
-			<p class="muted small">
-				Votre messagerie s'ouvre avec l'e-mail déjà rédigé et un lien d'inscription réservé à votre famille (valable 7 jours,
-				pour une personne). Il ne reste qu'à appuyer sur Envoyer.
-			</p>
-			<form class="invite-mail" method="POST" action="?/inviter" use:enhance={openMail}>
-				<input type="hidden" name="role" value="member" />
-				<label>E-mail <input name="email" type="email" required placeholder="prenom@exemple.fr" autocomplete="off" /></label>
-				<label>Prénom (facultatif) <input name="firstName" maxlength="60" placeholder="Sophie" /></label>
-				<button class="btn btn-primary" disabled={mailBusy}><Mail size={18} /> Préparer l'e-mail</button>
-			</form>
-		</section>
-	{/if}
 
 	<section class="card stack">
 		<h2>Paramètres du foyer et thème</h2>

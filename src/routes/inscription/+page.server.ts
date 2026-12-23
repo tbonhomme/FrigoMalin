@@ -33,8 +33,12 @@ export const actions: Actions = {
 		const token = String(form.get('invitation') ?? '') || null;
 		const keep = { family, name, email };
 
-		// Champ piège invisible : rempli seulement par les robots
-		if (String(form.get('site') ?? '')) return fail(400, { ...keep, message: 'Inscription refusée' });
+		// Champ piège invisible : rempli seulement par les robots (l'ancien nom « site » était rempli par l'autoremplissage des navigateurs)
+		if (String(form.get('fm_piege') ?? ''))
+			return fail(400, {
+				...keep,
+				message: "Votre navigateur a rempli un champ caché : réessayez en tapant les champs vous-même, sans le remplissage automatique."
+			});
 
 		const invitation = token ? await findValidInvitation(locals.db, token) : null;
 		if (token && !invitation)
