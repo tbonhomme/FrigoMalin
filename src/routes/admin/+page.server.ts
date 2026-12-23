@@ -17,7 +17,7 @@ import {
 import { isOwner, requireAdmin } from '$lib/server/guards';
 import { randomToken } from '$lib/server/auth';
 import { loadAiUsage } from '$lib/server/ai-usage';
-import { familyInviteMailto, passwordResetMailto } from '$lib/access';
+import { familyInviteMessage, passwordResetMessage } from '$lib/access';
 import { createResetLink, familyCanReset, pendingRequests, RESET_HOURS, sharedMembers } from '$lib/server/password-reset';
 import { familyAiQuota } from '$lib/server/ai-quota';
 
@@ -126,14 +126,9 @@ export const actions: Actions = {
 			createdBy: user.id,
 			expiresAt: new Date(Date.now() + INVITE_DAYS * 86_400_000)
 		});
-		if (email) {
-			const link = `${url.origin}/invitation/${token}`;
-			return {
-				ok: `E-mail d'invitation préparé pour ${email} dans votre messagerie.`,
-				mailto: familyInviteMailto(link, email, household.name, firstName, user.name)
-			};
-		}
-		return { ok: 'Invitation créée : copiez le lien et envoyez-le.' };
+		// FrigoMalin n'envoie pas d'e-mail : l'administrateur envoie lui-même le lien (copie, WhatsApp, SMS, messagerie)
+		const link = `${url.origin}/invitation/${token}`;
+		return { share: familyInviteMessage(link, household.name, firstName, user.name, email) };
 	},
 	motdepasse: async ({ request, locals, url }) => {
 		const { household, user, db } = requireAdmin(locals, url);
@@ -145,11 +140,7 @@ export const actions: Actions = {
 		const target = await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, userId)).get();
 		if (!target) return fail(404, { message: 'Membre introuvable' });
 		const link = `${url.origin}/mot-de-passe/${await createResetLink(db, userId, user.id)}`;
-		return {
-			ok: `Lien créé pour ${target.name}, valable ${RESET_HOURS} h : l'e-mail s'ouvre dans votre messagerie. Vous pouvez aussi copier le lien.`,
-			resetLink: link,
-			mailto: passwordResetMailto(link, target.email, target.name, user.name, RESET_HOURS)
-		};
+		return { share: passwordResetMessage(link, target.name, user.name, RESET_HOURS, target.email) };
 	},
 	revoquer: async ({ request, locals, url }) => {
 		const { household, db } = requireAdmin(locals, url);

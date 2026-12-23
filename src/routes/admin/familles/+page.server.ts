@@ -8,7 +8,7 @@ import { defaultAiLimit, setDefaultAiLimit, usedTodayByFamily } from '$lib/serve
 import { parseLimit } from '$lib/ai-quota';
 import { CLOSURE_DAYS, closureMailto, DEFAULT_CLOSURE_MESSAGE } from '$lib/closure';
 import { createResetLink, pendingRequests, RESET_HOURS } from '$lib/server/password-reset';
-import { passwordResetMailto } from '$lib/access';
+import { passwordResetMessage } from '$lib/access';
 
 /**
  * Pilotage de toutes les familles, réservé au propriétaire de l'appli.
@@ -106,11 +106,7 @@ export const actions: Actions = {
 		const target = await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, userId)).get();
 		if (!target) return fail(404, { message: 'Compte introuvable' });
 		const link = `${url.origin}/mot-de-passe/${await createResetLink(db, userId, user.id)}`;
-		return {
-			ok: `Lien créé pour ${target.name}, valable ${RESET_HOURS} h : l'e-mail s'ouvre dans votre messagerie.`,
-			resetLink: link,
-			mailto: passwordResetMailto(link, target.email, target.name, user.name, RESET_HOURS)
-		};
+		return { share: passwordResetMessage(link, target.name, user.name, RESET_HOURS, target.email) };
 	},
 	/** Crédits IA quotidiens par défaut de chaque famille */
 	creditsDefaut: async ({ request, locals, url, platform }) => {

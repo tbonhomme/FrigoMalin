@@ -2,11 +2,25 @@
  * Inscription libre : chacun peut créer sa famille gratuitement depuis
  * l'accueil. Le chef de famille invite ensuite les siens depuis l'Admin, avec
  * un lien d'inscription propre à son foyer.
+ *
+ * FrigoMalin n'envoie pas d'e-mail lui-même (pas d'offre payante) : l'administrateur
+ * envoie le lien par sa messagerie, WhatsApp, SMS ou en le copiant.
  */
 export const ACCESS_EMAIL = 'contact@thomasbonhomme.tech';
 
-/** E-mail d'invitation dans le foyer, prêt à envoyer depuis la messagerie du chef de famille */
-export function familyInviteMailto(link: string, to: string, householdName: string, firstName = '', from = '') {
+/** Message prêt à envoyer, avec son lien */
+export interface ShareMessage {
+	/** Titre affiché au-dessus des boutons */
+	title: string;
+	link: string;
+	subject: string;
+	body: string;
+	/** Destinataire de l'e-mail, s'il est connu */
+	to: string;
+}
+
+/** Invitation dans le foyer */
+export function familyInviteMessage(link: string, householdName: string, firstName = '', from = '', to = ''): ShareMessage {
 	const body = [
 		`Bonjour${firstName ? ` ${firstName}` : ''},`,
 		'',
@@ -20,11 +34,17 @@ export function familyInviteMailto(link: string, to: string, householdName: stri
 	]
 		.join('\n')
 		.trimEnd();
-	return `mailto:${to}?subject=${encodeURIComponent(`Rejoins la famille ${householdName} sur FrigoMalin 🏠`)}&body=${encodeURIComponent(body)}`;
+	return {
+		title: `Invitation${firstName ? ` pour ${firstName}` : ''}`,
+		link,
+		subject: `Rejoins la famille ${householdName} sur FrigoMalin 🏠`,
+		body,
+		to
+	};
 }
 
-/** E-mail avec le lien pour choisir un nouveau mot de passe, prêt à envoyer depuis la messagerie de l'administrateur */
-export function passwordResetMailto(link: string, to: string, firstName = '', from = '', hours = 24) {
+/** Lien pour choisir un nouveau mot de passe */
+export function passwordResetMessage(link: string, firstName = '', from = '', hours = 24, to = ''): ShareMessage {
 	const body = [
 		`Bonjour${firstName ? ` ${firstName}` : ''},`,
 		'',
@@ -38,5 +58,28 @@ export function passwordResetMailto(link: string, to: string, firstName = '', fr
 	]
 		.join('\n')
 		.trimEnd();
-	return `mailto:${to}?subject=${encodeURIComponent('Ton nouveau mot de passe FrigoMalin 🔑')}&body=${encodeURIComponent(body)}`;
+	return { title: `Nouveau mot de passe${firstName ? ` pour ${firstName}` : ''}`, link, subject: 'Ton nouveau mot de passe FrigoMalin 🔑', body, to };
+}
+
+export function mailtoUrl(m: Pick<ShareMessage, 'to' | 'subject' | 'body'>) {
+	return `mailto:${m.to}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`;
+}
+
+export function whatsappUrl(m: Pick<ShareMessage, 'body'>) {
+	return `https://wa.me/?text=${encodeURIComponent(m.body)}`;
+}
+
+/** SMS : « ?&body= » est compris à la fois par Android et par iPhone */
+export function smsUrl(m: Pick<ShareMessage, 'body'>) {
+	return `sms:?&body=${encodeURIComponent(m.body)}`;
+}
+
+/** Compatibilité : e-mail d'invitation prêt à envoyer */
+export function familyInviteMailto(link: string, to: string, householdName: string, firstName = '', from = '') {
+	return mailtoUrl(familyInviteMessage(link, householdName, firstName, from, to));
+}
+
+/** Compatibilité : e-mail de nouveau mot de passe prêt à envoyer */
+export function passwordResetMailto(link: string, to: string, firstName = '', from = '', hours = 24) {
+	return mailtoUrl(passwordResetMessage(link, firstName, from, hours, to));
 }

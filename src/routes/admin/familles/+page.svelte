@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import SendLink from '$lib/components/SendLink.svelte';
 	import Mail from '@lucide/svelte/icons/mail';
 	import BellRing from '@lucide/svelte/icons/bell-ring';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -23,14 +24,13 @@
 	const notified = $derived(data.families.filter((f) => f.closureAt).length);
 	const pending = $derived(data.families.filter((f) => f.pendingSince).length);
 
-	// Lien de mot de passe : la messagerie s'ouvre avec l'e-mail rédigé
-	const openMail: import('@sveltejs/kit').SubmitFunction = () => {
-		return async ({ result, update }) => {
+	// Lien de mot de passe : FrigoMalin n'envoie pas d'e-mail, le superutilisateur l'envoie lui-même
+	const prepare: import('@sveltejs/kit').SubmitFunction = () => {
+		return async ({ update }) => {
 			await update();
-			if (result.type === 'success' && typeof result.data?.mailto === 'string') window.location.href = result.data.mailto;
+			document.getElementById('lien-pret')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 		};
 	};
-	let copied = $state(false);
 
 	const fmt = (iso: string | null) =>
 		iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : 'jamais';
@@ -48,17 +48,8 @@
 	</p>
 	{#if form?.message}<p class="alert" role="alert">{form.message}</p>{/if}
 	{#if form?.ok}<p class="alert alert-ok" role="status">{form.ok}</p>{/if}
-	{#if form?.resetLink}
-		<p class="row small reset-link">
-			<code>{form.resetLink}</code>
-			<button
-				class="btn btn-sm"
-				onclick={async () => {
-					await navigator.clipboard.writeText(form.resetLink);
-					copied = true;
-				}}>{copied ? 'Copié ✓' : 'Copier'}</button
-			>
-		</p>
+	{#if form?.share}
+		<div id="lien-pret"><SendLink message={form.share} /></div>
 	{/if}
 
 	{#if data.resetRequests.length}
@@ -67,7 +58,7 @@
 			{#each data.resetRequests as r (r.userId)}
 				<div class="row spread">
 					<span><strong>{r.name}</strong> <span class="muted small">{r.email} · {fmt(r.at)}</span></span>
-					<form method="POST" action="?/motdepasse" use:enhance={openMail}>
+					<form method="POST" action="?/motdepasse" use:enhance={prepare}>
 						<input type="hidden" name="userId" value={r.userId} />
 						<button class="btn btn-sm btn-primary">Envoyer un lien</button>
 					</form>
@@ -268,9 +259,5 @@
 	}
 	.filters {
 		gap: 0.5rem;
-	}
-	.reset-link code {
-		word-break: break-all;
-		flex: 1;
 	}
 </style>
