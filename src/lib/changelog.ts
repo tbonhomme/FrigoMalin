@@ -25,6 +25,21 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-23-donner-mon-avis',
+		version: '1.29',
+		date: '2026-12-23',
+		title: 'Donner mon avis',
+		summary: 'Une note, une idée, un problème : dites-nous ce que vous pensez de FrigoMalin.',
+		changes: [
+			{
+				kind: 'nouveau',
+				text: 'Lien « Donner mon avis » en bas de chaque page : une note de 1 à 5, le type (problème, idée, compliment) et un message.',
+				href: '/avis'
+			},
+			{ kind: 'nouveau', text: "Après quelques jours d'utilisation, l'accueil vous propose de donner votre avis (vous pouvez répondre plus tard)." }
+		]
+	},
+	{
 		id: '2026-12-23-envoyer-invitation',
 		version: '1.28',
 		date: '2026-12-23',

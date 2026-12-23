@@ -12,6 +12,8 @@
 	import Crown from '@lucide/svelte/icons/crown';
 	import Megaphone from '@lucide/svelte/icons/megaphone';
 	import X from '@lucide/svelte/icons/x';
+	import MessageSquareHeart from '@lucide/svelte/icons/message-square-heart';
+	import { enhance } from '$app/forms';
 	import { CHANGELOG } from '$lib/changelog';
 	import { changelogSeen } from '$lib/changelog-seen.svelte';
 	import { page } from '$app/state';
@@ -76,6 +78,14 @@
 				<a href="/nouveautes"><strong>Nouveau :</strong> {CHANGELOG[0].title}. {CHANGELOG[0].summary}</a>
 				<button class="btn btn-sm btn-ghost" onclick={() => changelogSeen.markAllSeen()} aria-label="Masquer"><X size={16} /></button>
 			</div>
+		{/if}
+
+		{#if data.askAvis}
+			<form class="news-banner avis-banner" method="POST" action="/avis?/plustard" use:enhance>
+				<MessageSquareHeart size={20} strokeWidth={1.75} />
+				<a href="/avis?depuis=/"><strong>Vous utilisez FrigoMalin depuis quelques jours :</strong> qu'en pensez-vous ? Votre avis compte.</a>
+				<button class="btn btn-sm btn-ghost">Plus tard</button>
+			</form>
 		{/if}
 
 		<nav class="tiles" aria-label="Fonctionnalités">
@@ -160,6 +170,19 @@
 							<span class="tile-info urgent">{data.pendingFamilies} famille{data.pendingFamilies > 1 ? 's' : ''} à valider</span>
 						{:else}
 							<span class="tile-info">superutilisateur</span>
+						{/if}
+					</span>
+				</a>
+			{/if}
+			{#if data.isSuperuser}
+				<a class="tile" style="--tile: var(--tile-amber)" href="/admin/avis">
+					<span class="tile-icon"><MessageSquareHeart size={28} strokeWidth={2} /></span>
+					<span class="tile-text">
+						<span class="tile-title">Avis des utilisateurs</span>
+						{#if data.newAvis}
+							<span class="tile-info urgent">{data.newAvis} nouvel{data.newAvis > 1 ? 's' : ''} avis</span>
+						{:else}
+							<span class="tile-info">notes et retours</span>
 						{/if}
 					</span>
 				</a>

@@ -3,6 +3,7 @@ import { and, eq, count, asc, isNotNull } from 'drizzle-orm';
 import type { PageServerLoad } from './$types';
 import { households, mealPlans, recipes, shoppingItems, stockItems } from '$lib/server/db/schema';
 import { isOwner } from '$lib/server/guards';
+import { askFeedback, newFeedbackCount } from '$lib/server/feedback';
 import { freshness, toISODate } from '$lib/dates';
 
 export const load: PageServerLoad = async ({ locals, platform }) => {
@@ -31,12 +32,20 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
 		db.select({ n: count() }).from(recipes).where(eq(recipes.householdId, hid)).get()
 	]);
 
+	const owner = isOwner(locals, platform?.env);
+	const [askAvis, newAvis] = await Promise.all([
+		locals.household.demoExpiresAt ? false : askFeedback(db, locals.user.id),
+		owner ? newFeedbackCount(db) : 0
+	]);
+
 	const zones = { frigo: 0, congelateur: 0, sec: 0 };
 	for (const s of stock) zones[s.zone]++;
 
 	return {
 		landing: false as const,
 		isAdmin: locals.household.role === 'admin',
+		askAvis,
+		newAvis,
 		// superutilisateur : familles inscrites qui attendent sa validation
 		pendingFamilies: isOwner(locals, platform?.env)
 			? ((await db.select({ n: count() }).from(households).where(isNotNull(households.pendingSince)).get())?.n ?? 0)

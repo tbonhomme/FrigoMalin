@@ -3,7 +3,7 @@ import { createDb } from '$lib/server/db';
 import { ensureMigrated } from '$lib/server/db/migrate';
 import { SESSION_COOKIE, loadSession } from '$lib/server/auth';
 
-const PENDING_ALLOWED = ['/en-attente', '/foyer', '/deconnexion', '/confidentialite', '/credits', '/nouveautes', '/manifest.webmanifest'];
+const PENDING_ALLOWED = ['/en-attente', '/avis', '/foyer', '/deconnexion', '/confidentialite', '/credits', '/nouveautes', '/manifest.webmanifest'];
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const env = event.platform?.env;
