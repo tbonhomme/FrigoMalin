@@ -3,6 +3,8 @@
 	import { page } from '$app/state';
 	import StockForm from '$lib/components/StockForm.svelte';
 	import PriceCompare from '$lib/components/PriceCompare.svelte';
+	import NutriScore from '$lib/components/NutriScore.svelte';
+	import type { NutrientLevels, Nutriscore } from '$lib/nutrition';
 	import { decode, preloadScanner } from '$lib/scanner';
 	import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
 	import Camera from '@lucide/svelte/icons/camera';
@@ -15,6 +17,9 @@
 		unit: string | null;
 		quantityText: string | null;
 		imageUrl: string | null;
+		nutriscore?: Nutriscore | null;
+		nova?: number | null;
+		nutrientLevels?: NutrientLevels;
 	}
 
 	let video = $state<HTMLVideoElement>();
@@ -148,11 +153,11 @@
 	}
 </script>
 
-<svelte:head><title>{mode === 'prix' ? 'Comparer les prix' : 'Scanner un produit'} · FrigoMalin</title></svelte:head>
+<svelte:head><title>{mode === 'prix' ? 'En magasin' : 'Scanner un produit'} · FrigoMalin</title></svelte:head>
 
 <div class="stack page">
 	<div class="spread">
-		<h1>{mode === 'prix' ? 'Comparer les prix' : 'Scanner un produit'}</h1>
+		<h1>{mode === 'prix' ? 'En magasin' : 'Scanner un produit'}</h1>
 		<a class="btn btn-sm" href="/stock">Retour au stock</a>
 	</div>
 
@@ -161,7 +166,7 @@
 			>Ajouter au stock</button
 		>
 		<button type="button" role="tab" aria-selected={mode === 'prix'} class:on={mode === 'prix'} onclick={() => (mode = 'prix')}
-			>Comparer les prix</button
+			>En magasin</button
 		>
 	</div>
 
@@ -177,7 +182,7 @@
 			</select>
 		</label>
 	{:else}
-		<p class="muted small">Scannez un produit en rayon : FrigoMalin affiche son prix chez E.Leclerc, Carrefour, Intermarché, Hyper U, Lidl et Aldi.</p>
+		<p class="muted small">Scannez un produit en rayon : FrigoMalin affiche son Nutri-Score (de A à E) et son prix chez E.Leclerc, Carrefour, Intermarché, Hyper U, Lidl et Aldi.</p>
 	{/if}
 
 	{#if status !== 'result'}
@@ -209,6 +214,9 @@
 			{:else}
 				<span class="badge badge-accent">Produit inconnu d'Open Food Facts</span>
 				<p class="muted small">Code {product.barcode}. Complétez la fiche à la main.</p>
+			{/if}
+			{#if product.found}
+				<NutriScore grade={product.nutriscore ?? null} nova={product.nova} levels={product.nutrientLevels} />
 			{/if}
 			{#key product.barcode}
 				<PriceCompare barcode={product.barcode} />

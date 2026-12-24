@@ -157,8 +157,8 @@
 			<a class="tile" style="--tile: var(--tile-green)" href="/stock/scanner?mode=prix">
 				<span class="tile-icon"><Euro size={28} strokeWidth={2} /></span>
 				<span class="tile-text">
-					<span class="tile-title">Comparer les prix</span>
-					<span class="tile-info">en scannant un produit</span>
+					<span class="tile-title">En magasin</span>
+					<span class="tile-info">Nutri-Score et prix</span>
 				</span>
 			</a>
 			{#if data.isSuperuser}

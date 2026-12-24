@@ -147,6 +147,12 @@ export const productCache = sqliteTable('product_cache', {
 	quantity: real('quantity'),
 	unit: text('unit'),
 	imageUrl: text('image_url'),
+	/** Nutri-Score : a…e, 'unknown' ou 'not-applicable' ; null = fiche mise en cache avant le Nutri-Score */
+	nutriscore: text('nutriscore'),
+	/** Groupe NOVA (1 = brut … 4 = ultra-transformé) */
+	nova: integer('nova'),
+	/** Repères nutritionnels en JSON : { fat, 'saturated-fat', sugars, salt } → low | moderate | high */
+	nutrientLevels: text('nutrient_levels'),
 	fetchedAt: integer('fetched_at', { mode: 'timestamp_ms' }).notNull()
 });
 

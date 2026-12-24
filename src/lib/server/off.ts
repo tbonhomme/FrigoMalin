@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import type { Database } from './db';
 import { productCache } from './db/schema';
 import { parseQuantityText } from '$lib/units';
+import { parseNutrientLevels, parseNutriscore, type NutrientLevels, type Nutriscore } from '$lib/nutrition';
 
 export interface ProductInfo {
 	barcode: string;
@@ -11,6 +12,9 @@ export interface ProductInfo {
 	quantity: number | null;
 	unit: string | null;
 	imageUrl: string | null;
+	nutriscore: Nutriscore | null;
+	nova: number | null;
+	nutrientLevels: NutrientLevels;
 	cached: boolean;
 }
 
@@ -30,12 +34,19 @@ export async function lookupProduct(db: Database, barcode: string, userAgent: st
 	const cached = await db.select().from(productCache).where(eq(productCache.barcode, barcode)).get();
 	if (cached) {
 		const ttl = cached.found ? FOUND_TTL : NOT_FOUND_TTL;
-		if (Date.now() - cached.fetchedAt.getTime() < ttl) {
-			return { ...cached, cached: true };
+		// Une fiche trouvée sans Nutri-Score date d'avant son ajout : on la recharge
+		const stale = cached.found && cached.nutriscore === null;
+		if (!stale && Date.now() - cached.fetchedAt.getTime() < ttl) {
+			return {
+				...cached,
+				nutriscore: parseNutriscore(cached.nutriscore),
+				nutrientLevels: parseNutrientLevels(cached.nutrientLevels ? JSON.parse(cached.nutrientLevels) : null),
+				cached: true
+			};
 		}
 	}
 
-	const fields = 'product_name,product_name_fr,generic_name_fr,brands,quantity,product_quantity,product_quantity_unit,selected_images,image_front_url';
+	const fields = 'product_name,product_name_fr,generic_name_fr,brands,quantity,product_quantity,product_quantity_unit,selected_images,image_front_url,nutriscore_grade,nova_group,nutrient_levels';
 	let res: Response;
 	try {
 		res = await fetch(`https://world.openfoodfacts.org/api/v3/product/${barcode}?fields=${fields}&lc=fr`, {
@@ -57,7 +68,10 @@ export async function lookupProduct(db: Database, barcode: string, userAgent: st
 		quantityText: null,
 		quantity: null,
 		unit: null,
-		imageUrl: null
+		imageUrl: null,
+		nutriscore: 'unknown',
+		nova: null,
+		nutrientLevels: {}
 	};
 
 	if (res.ok || res.status === 404) {
@@ -76,17 +90,18 @@ export async function lookupProduct(db: Database, barcode: string, userAgent: st
 				quantityText: p.quantity ?? null,
 				quantity: parsed?.quantity ?? null,
 				unit: parsed?.unit ?? null,
-				imageUrl: pickImage(p)
+				imageUrl: pickImage(p),
+				nutriscore: parseNutriscore(p.nutriscore_grade) ?? 'unknown',
+				nova: [1, 2, 3, 4].includes(Number(p.nova_group)) ? Number(p.nova_group) : null,
+				nutrientLevels: parseNutrientLevels(p.nutrient_levels)
 			};
 		}
 	} else {
 		throw new Error(`Open Food Facts a répondu ${res.status}`);
 	}
 
-	await db
-		.insert(productCache)
-		.values({ ...info, fetchedAt: new Date() })
-		.onConflictDoUpdate({ target: productCache.barcode, set: { ...info, fetchedAt: new Date() } });
+	const row = { ...info, nutrientLevels: JSON.stringify(info.nutrientLevels), fetchedAt: new Date() };
+	await db.insert(productCache).values(row).onConflictDoUpdate({ target: productCache.barcode, set: row });
 
 	return { ...info, cached: false };
 }
@@ -102,6 +117,9 @@ interface OffResponse {
 		product_quantity?: string | number;
 		product_quantity_unit?: string;
 		image_front_url?: string;
+		nutriscore_grade?: string;
+		nova_group?: number | string;
+		nutrient_levels?: Record<string, string>;
 		selected_images?: {
 			front?: { display?: Record<string, string>; small?: Record<string, string> };
 		};

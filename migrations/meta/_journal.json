@@ -120,6 +120,13 @@
       "when": 1798121648369,
       "tag": "0016_frequent_items",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1798122026361,
+      "tag": "0017_nutriscore",
+      "breakpoints": true
     }
   ]
 }
