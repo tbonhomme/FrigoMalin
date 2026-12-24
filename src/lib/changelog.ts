@@ -25,6 +25,20 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-24-articles-favoris',
+		version: '1.33',
+		date: '2026-12-24',
+		title: 'Articles favoris',
+		summary: "Mettez un cœur sur vos articles habituels et remettez-les dans la liste de courses d'un seul geste.",
+		changes: [
+			{ kind: 'nouveau', text: 'Courses : un cœur sur chaque article pour le garder en favori.', href: '/courses' },
+			{
+				kind: 'nouveau',
+				text: "« Mes articles » : vos favoris et les articles que vous rangez souvent. Un appui les ajoute à la liste, ou « Ajouter mes favoris » d'un coup."
+			}
+		]
+	},
+	{
 		id: '2026-12-23-annonce-auteur',
 		version: '1.32.1',
 		date: '2026-12-23',

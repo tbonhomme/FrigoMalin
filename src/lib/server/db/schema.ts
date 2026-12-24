@@ -382,6 +382,31 @@ export const shoppingItems = sqliteTable(
 	(t) => [index('shopping_household_idx').on(t.householdId)]
 );
 
+/**
+ * Mes articles : ce que la famille achète. Le compteur monte à chaque « Ranger dans le stock » ;
+ * le cœur (favori) permet de les remettre dans la liste de courses d'un geste.
+ */
+export const frequentItems = sqliteTable(
+	'frequent_items',
+	{
+		id: text('id').primaryKey(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		nameKey: text('name_key').notNull(),
+		/** Dernière quantité achetée (unité de base) ; null = sans quantité */
+		quantity: real('quantity'),
+		unit: text('unit').notNull().default('piece'),
+		zone: text('zone', { enum: ZONES }).notNull().default('frigo'),
+		favorite: integer('favorite', { mode: 'boolean' }).notNull().default(false),
+		timesBought: integer('times_bought').notNull().default(0),
+		lastBoughtAt: integer('last_bought_at', { mode: 'timestamp_ms' }),
+		createdAt: createdAt()
+	},
+	(t) => [uniqueIndex('frequent_items_uq').on(t.householdId, t.nameKey)]
+);
+
 export type User = typeof users.$inferSelect;
 export type Household = typeof households.$inferSelect;
 export type StockItem = typeof stockItems.$inferSelect;
