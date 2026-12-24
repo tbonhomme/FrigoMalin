@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { formatQuantity, round } from '$lib/units';
+	import { formatQuantity, round, UNIT_CHOICES } from '$lib/units';
+	import { euro, findPrice, formatUnitPrice, recipeCost } from '$lib/pricing';
+	import Euro from '@lucide/svelte/icons/euro';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
 	import Check from '@lucide/svelte/icons/check';
@@ -21,6 +23,19 @@
 	const factor = $derived(servings > 0 ? servings / r.servings : 1);
 	const missingCount = $derived(r.ingredients.filter((i) => !i.inStock).length);
 	let confirmDelete = $state(false);
+
+	// Coût estimé d'après les prix saisis par la famille
+	const cost = $derived(recipeCost(r.ingredients, data.prices, factor));
+	const perServing = $derived(servings > 0 ? cost.total / servings : null);
+	/** Unité de saisie proposée pour le prix : celle de la recette, en kg / L au-delà de 1000 */
+	const entryUnit = (q: number, u: string) =>
+		u === 'g' && q >= 1000 ? { q: q / 1000, u: 'kg' } : u === 'ml' && q >= 1000 ? { q: q / 1000, u: 'l' } : { q, u };
+	const priceable = $derived(
+		r.ingredients
+			.filter((i) => i.quantity != null && i.quantity > 0)
+			.map((i) => ({ ...i, known: findPrice(data.prices, i.nameKey, i.unit), entry: entryUnit(i.quantity!, i.unit) }))
+	);
+	let editPrices = $state(false);
 
 	const shareData = $derived({
 		title: r.title,
@@ -67,7 +82,8 @@
 					<li>
 						<span class="dot {ing.inStock ? 'dot-fresh' : 'dot-soon'}" title={ing.inStock ? 'En stock' : 'À acheter'}></span>
 						<span class="num qty">{ing.quantity != null ? formatQuantity(round(ing.quantity * factor), ing.unit) : ''}</span>
-						<span>{ing.name}</span>
+						<span class="ing-name">{ing.name}</span>
+						{#if cost.lines[i] != null}<span class="num muted small line-cost">{euro(cost.lines[i]!)}</span>{/if}
 					</li>
 				{/each}
 			</ul>
@@ -80,6 +96,47 @@
 					<button class="btn btn-sm"><ShoppingCart size={16} /> Ajouter les manquants aux courses</button>
 				</form>
 			{/if}
+			<div class="cost stack" aria-live="polite">
+				{#if cost.priced}
+					<p class="cost-total">
+						<Euro size={16} /> Coût estimé : <strong>{euro(cost.total)}</strong>
+						{#if perServing}<span class="muted small">soit {euro(perServing)} par personne</span>{/if}
+					</p>
+					{#if cost.unpriced}<p class="small muted">{cost.unpriced} ingrédient{cost.unpriced > 1 ? 's' : ''} sans prix, non compté{cost.unpriced > 1 ? 's' : ''}.</p>{/if}
+				{:else if priceable.length}
+					<p class="small muted"><Euro size={14} /> Indiquez le prix de vos articles pour connaître le coût de la recette.</p>
+				{/if}
+				{#if priceable.length}
+					<button type="button" class="link small" aria-expanded={editPrices} onclick={() => (editPrices = !editPrices)}>
+						{editPrices ? 'Fermer' : cost.priced ? 'Modifier les prix' : 'Indiquer les prix'}
+					</button>
+				{/if}
+				{#if editPrices}
+					<ul class="price-list">
+						{#each priceable as ing (ing.nameKey + ing.unit)}
+							<li>
+								<div class="spread">
+									<strong>{ing.name}</strong>
+									<span class="small muted">{ing.known ? formatUnitPrice(ing.known) : 'pas de prix'}</span>
+								</div>
+								<form method="POST" action="?/prix" use:enhance={() => async ({ update }) => update({ reset: false })} class="price-form">
+									<input type="hidden" name="name" value={ing.known?.name ?? ing.name} />
+									<input name="price" type="number" inputmode="decimal" step="0.01" min="0" required placeholder="Prix" aria-label="Prix payé pour {ing.name}" />
+									<span>€ pour</span>
+									<input name="quantity" type="number" inputmode="decimal" step="any" min="0" required value={ing.entry.q} aria-label="Quantité" />
+									<select name="unit" aria-label="Unité">
+										{#each UNIT_CHOICES.filter((u) => (ing.unit === 'g' ? ['g', 'kg'] : ing.unit === 'ml' ? ['ml', 'cl', 'l'] : ['piece']).includes(u.value)) as u (u.value)}
+											<option value={u.value} selected={u.value === ing.entry.u}>{u.label}</option>
+										{/each}
+									</select>
+									<button class="btn btn-sm">OK</button>
+								</form>
+							</li>
+						{/each}
+					</ul>
+					<p class="small muted">Exemple : 1,20 € pour 1 kg de farine. Vous pouvez aussi saisir le prix en ajoutant un article au stock.</p>
+				{/if}
+			</div>
 		</section>
 
 		<section class="card stack">
@@ -189,6 +246,56 @@
 			grid-template-columns: 2fr 3fr;
 			align-items: start;
 		}
+	}
+	.ing-name {
+		flex: 1;
+	}
+	.line-cost {
+		white-space: nowrap;
+	}
+	.cost {
+		border-top: 1px solid var(--border-subtle);
+		padding-top: 0.75rem;
+		gap: 0.4rem;
+	}
+	.cost p {
+		margin: 0;
+	}
+	.cost-total {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.link {
+		align-self: flex-start;
+		background: none;
+		border: none;
+		padding: 0;
+		color: var(--primary-text);
+		text-decoration: underline;
+		cursor: pointer;
+		font: inherit;
+	}
+	.price-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 0.75rem;
+	}
+	.price-form {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+		margin-top: 0.3rem;
+	}
+	.price-form input {
+		width: 5.5rem;
+	}
+	.price-form select {
+		width: auto;
 	}
 	.servings {
 		flex-direction: row;

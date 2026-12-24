@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PriceComparison } from '$lib/price-compare';
 
-	let { barcode }: { barcode: string } = $props();
+	let { barcode, onprices }: { barcode: string; onprices?: (data: PriceComparison) => void } = $props();
 
 	let phase = $state<'loading' | 'ready' | 'error'>('loading');
 	let data = $state<PriceComparison | null>(null);
@@ -17,6 +17,7 @@
 				if (!res.ok) throw new Error(body?.message ?? 'Comparaison des prix impossible');
 				data = body as PriceComparison;
 				phase = 'ready';
+				onprices?.(data);
 			})
 			.catch((e) => {
 				if (ctrl.signal.aborted) return;
