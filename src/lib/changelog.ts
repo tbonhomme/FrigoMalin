@@ -25,6 +25,21 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-24-nutriscore',
+		version: '1.34',
+		date: '2026-12-24',
+		title: 'Nutri-Score en magasin',
+		summary: 'Scannez un produit en rayon pour voir s’il est bon pour la santé : Nutri-Score de A à E, transformation et repères.',
+		changes: [
+			{
+				kind: 'nouveau',
+				text: 'Après le scan d’un code-barres : Nutri-Score (A à E), groupe NOVA (aliment ultra-transformé ou non), et taux de gras, sucres et sel.',
+				href: '/stock/scanner?mode=prix'
+			},
+			{ kind: 'amelioration', text: 'La tuile « Comparer les prix » devient « En magasin » : Nutri-Score et prix d’un seul scan.' }
+		]
+	},
+	{
 		id: '2026-12-24-articles-favoris',
 		version: '1.33',
 		date: '2026-12-24',
