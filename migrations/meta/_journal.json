@@ -127,6 +127,13 @@
       "when": 1798122026361,
       "tag": "0017_nutriscore",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1798122239583,
+      "tag": "0018_item_prices",
+      "breakpoints": true
     }
   ]
 }

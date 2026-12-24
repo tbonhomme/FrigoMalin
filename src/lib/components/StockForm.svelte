@@ -20,6 +20,8 @@
 		onsaved?: (message: string) => void;
 		/** Proposer la zone d'après le nom du produit (désactivé si l'utilisateur a déjà choisi) */
 		autoZone?: boolean;
+		/** Prix relevé en magasin (Open Prices) pour un paquet, proposé dans « Prix payé » */
+		suggestedPrice?: { amount: number; label: string } | null;
 	}
 
 	let {
@@ -31,8 +33,11 @@
 		photoUrl = null,
 		submitLabel = 'Ajouter au stock',
 		onsaved,
-		autoZone = true
+		autoZone = true,
+		suggestedPrice = null
 	}: Props = $props();
+	let priceValue = $state<number | null>(null);
+	const euro = (n: number) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 
 	// Zone : proposée d'après le nom tant que l'utilisateur ne l'a pas choisie lui-même
 	let nameValue = $state(untrack(() => name));
@@ -101,6 +106,7 @@
 				nameValue = '';
 				zoneTouched = false;
 				packs = 1;
+				priceValue = null;
 				qtyValue = initial.q;
 				unitValue = initial.u;
 				onsaved?.(msg);
@@ -149,7 +155,20 @@
 			</select>
 		</label>
 		<label>À consommer avant <input name="expiresOn" type="date" /></label>
+		<label>
+			Prix payé{packs > 1 ? ' pour les ' + packs + ' paquets' : ''} (facultatif)
+			<span class="price">
+				<input name="price" type="number" inputmode="decimal" step="0.01" min="0" max="10000" bind:value={priceValue} placeholder="0,00" aria-label="Prix payé en euros" />
+				<span aria-hidden="true">€</span>
+			</span>
+		</label>
 	</div>
+	{#if suggestedPrice && priceValue == null}
+		<button type="button" class="btn btn-sm btn-ghost suggest" onclick={() => (priceValue = Math.round(suggestedPrice!.amount * (packs || 1) * 100) / 100)}>
+			Reprendre le prix relevé : {euro(suggestedPrice.amount)} chez {suggestedPrice.label}{packs > 1 ? ` × ${packs}` : ''}
+		</button>
+	{/if}
+	<p class="small muted price-help">Le prix sert à estimer le coût de vos recettes. Il reste dans votre famille.</p>
 	{#if total}<p class="small total" role="status">{packs} paquets × {qtyValue} {UNIT_CHOICES.find((u) => u.value === unitValue)?.label ?? unitValue} = <strong>{total}</strong></p>{/if}
 
 	<div class="row photo">
@@ -178,6 +197,20 @@
 	.packs input {
 		width: 4.5rem;
 		text-align: center;
+	}
+	.price {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+	}
+	.price input {
+		max-width: 8rem;
+	}
+	.suggest {
+		align-self: flex-start;
+	}
+	.price-help {
+		margin: 0;
 	}
 	.total {
 		margin: 0;
