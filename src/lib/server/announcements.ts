@@ -57,11 +57,8 @@ export async function createAnnouncement(
 	input: AnnouncementInput
 ) {
 	const id = crypto.randomUUID();
-	await db.batch([
-		db.insert(announcements).values({ id, ...input, householdId: scope, authorName: scope ? authorName : null, createdBy: userId }),
-		// L'auteur connaît déjà son annonce : elle ne s'ouvre pas chez lui
-		db.insert(announcementViews).values({ announcementId: id, userId })
-	]);
+	// L'auteur la voit aussi s'ouvrir une fois, comme tout le monde : il vérifie ainsi qu'elle est bien diffusée
+	await db.insert(announcements).values({ id, ...input, householdId: scope, authorName: scope ? authorName : null, createdBy: userId });
 	return id;
 }
 
