@@ -11,6 +11,7 @@
 	import Shield from '@lucide/svelte/icons/shield';
 	import Crown from '@lucide/svelte/icons/crown';
 	import Megaphone from '@lucide/svelte/icons/megaphone';
+	import CalendarPlus from '@lucide/svelte/icons/calendar-plus';
 	import X from '@lucide/svelte/icons/x';
 	import MessageSquareHeart from '@lucide/svelte/icons/message-square-heart';
 	import { enhance } from '$app/forms';
@@ -26,8 +27,16 @@
 		{ icon: ScanBarcode, color: '--tile-orange', title: 'Ajouter des produits', info: 'par code-barres' },
 		{ icon: ChefHat, color: '--tile-red', title: 'Trouver ou créer', info: 'des recettes' },
 		{ icon: CalendarDays, color: '--tile-purple', title: 'Planifier les repas', info: 'en famille' },
-		{ icon: ShoppingCart, color: '--tile-teal', title: 'Préparer une', info: 'liste de courses' }
+		{ icon: ShoppingCart, color: '--tile-teal', title: 'Préparer une', info: 'liste de courses' },
+		{ icon: CalendarPlus, color: '--tile-blue', title: 'Retrouver ses repas', info: 'dans Google Agenda' },
+		{ icon: Euro, color: '--tile-amber', title: 'Connaître le coût', info: 'de ses recettes' }
 	];
+
+	// Bandeau « Nouveau » : les nouveautés pas encore vues sur cet appareil (3 au plus)
+	const unseen = $derived.by(() => {
+		const i = CHANGELOG.findIndex((e) => e.id === changelogSeen.seenId);
+		return CHANGELOG.slice(0, i === -1 ? 1 : i).slice(0, 3);
+	});
 	const todayLabel = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 </script>
 
@@ -75,7 +84,14 @@
 		{#if changelogSeen.hasUnread}
 			<div class="news-banner" role="status">
 				<Megaphone size={20} strokeWidth={1.75} />
-				<a href="/nouveautes"><strong>Nouveau :</strong> {CHANGELOG[0].title}. {CHANGELOG[0].summary}</a>
+				<a href="/nouveautes">
+					<strong>Nouveau :</strong>
+					{#if unseen.length > 1}
+						{unseen.map((e) => e.title).join(' · ')}. Découvrez-les →
+					{:else}
+						{CHANGELOG[0].title}. {CHANGELOG[0].summary}
+					{/if}
+				</a>
 				<button class="btn btn-sm btn-ghost" onclick={() => changelogSeen.markAllSeen()} aria-label="Masquer"><X size={16} /></button>
 			</div>
 		{/if}

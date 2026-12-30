@@ -29,7 +29,7 @@ export const CHANGELOG: ChangelogEntry[] = [
 		version: '1.36',
 		date: '2026-12-28',
 		title: 'Vos repas dans Google Agenda',
-		summary: 'Ajoutez un repas planifié à Google Agenda, ou abonnez tout l’agenda des repas. Et des boutons + et − pour le nombre de personnes.',
+		summary: 'Ajoutez un repas planifié à Google Agenda, ou abonnez tout l’agenda des repas (Agenda › « Dans Google Agenda »). Et des boutons + et − pour le nombre de personnes.',
 		changes: [
 			{ kind: 'nouveau', text: 'Agenda : un bouton sur chaque repas pour l’ajouter à Google Agenda.', href: '/agenda' },
 			{ kind: 'nouveau', text: 'Agenda : « S’abonner dans Google Agenda » pour y retrouver tous les repas planifiés, mis à jour seuls.' },
