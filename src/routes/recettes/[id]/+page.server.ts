@@ -7,7 +7,6 @@ import { requireHousehold } from '$lib/server/guards';
 import { getRecipe } from '$lib/server/recipes';
 import { planMeal } from '$lib/server/meals';
 import { addMissingToShopping } from '$lib/server/shopping';
-import { isoDateOrNull } from '$lib/server/forms';
 import { computeMissing } from '$lib/units';
 import { toISODate } from '$lib/dates';
 import { parseTagsColumn } from '$lib/recipe-tags';
@@ -15,6 +14,8 @@ import { deletePhoto, photoMeta, shareImageKey } from '$lib/server/photos';
 import { photoSrc } from '$lib/image';
 import { communityBlockReason } from '$lib/community';
 import { shareWithCommunity, unshareFromCommunity } from '$lib/server/community';
+import { listItemPrices, priceOf, setItemPrice } from '$lib/server/item-prices';
+import { isoDateOrNull, quantityOf, str } from '$lib/server/forms';
 
 export const load: PageServerLoad = async ({ locals, url, params, platform }) => {
 	const { household, db } = requireHousehold(locals, url);
@@ -27,6 +28,7 @@ export const load: PageServerLoad = async ({ locals, url, params, platform }) =>
 		.from(stockItems)
 		.where(eq(stockItems.householdId, household.id));
 
+	const prices = await listItemPrices(db, household.id);
 	// Ingrédients manquants pour la recette telle quelle
 	const missing = new Set(
 		computeMissing(
@@ -54,16 +56,29 @@ export const load: PageServerLoad = async ({ locals, url, params, platform }) =>
 			steps: recipe.steps.split('\n').filter(Boolean),
 			ingredients: recipe.ingredients.map((i) => ({
 				name: i.name,
+				nameKey: i.nameKey,
 				quantity: i.quantity,
 				unit: i.unit,
 				inStock: !missing.has(`${i.nameKey}|${i.unit}`)
 			}))
 		},
+		prices,
 		today: toISODate(new Date())
 	};
 };
 
 export const actions: Actions = {
+	/** Prix payé pour une quantité d'un ingrédient (coût de la recette) */
+	prix: async ({ request, locals, url }) => {
+		const { household, db } = requireHousehold(locals, url);
+		const form = await request.formData();
+		const name = str(form, 'name', 120);
+		const price = priceOf(form);
+		const q = quantityOf(form);
+		if (!name || !price || !q || q.quantity <= 0) return fail(400, { message: 'Indiquez un prix et une quantité' });
+		await setItemPrice(db, household.id, { name, price, quantity: q.quantity, unit: q.unit });
+		return { ok: `Prix de « ${name} » enregistré` };
+	},
 	planifier: async ({ request, locals, url, params }) => {
 		const { household, user, db } = requireHousehold(locals, url);
 		const form = await request.formData();

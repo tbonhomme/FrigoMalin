@@ -25,6 +25,20 @@ export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		id: '2026-12-24-cout-recettes',
+		version: '1.35',
+		date: '2026-12-24',
+		title: 'Coût des recettes',
+		summary: 'Indiquez le prix de vos articles si vous le souhaitez : FrigoMalin estime le coût de chaque recette.',
+		changes: [
+			{ kind: 'nouveau', text: 'Ajout au stock : un champ « Prix payé » facultatif. Au scan, le prix relevé en magasin peut être repris d’un appui.' },
+			{
+				kind: 'nouveau',
+				text: 'Recette : coût estimé, total et par personne, recalculé selon le nombre de personnes. « Indiquer les prix » pour compléter ceux qui manquent.'
+			}
+		]
+	},
+	{
 		id: '2026-12-24-nutriscore',
 		version: '1.34',
 		date: '2026-12-24',

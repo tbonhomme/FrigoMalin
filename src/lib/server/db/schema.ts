@@ -413,6 +413,26 @@ export const frequentItems = sqliteTable(
 	(t) => [uniqueIndex('frequent_items_uq').on(t.householdId, t.nameKey)]
 );
 
+/**
+ * Prix des articles, saisis par la famille (facultatif) : servent à estimer le coût des recettes.
+ * Le prix est ramené à l'unité de base : € par gramme, par millilitre ou par pièce.
+ */
+export const itemPrices = sqliteTable(
+	'item_prices',
+	{
+		id: text('id').primaryKey(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		nameKey: text('name_key').notNull(),
+		unit: text('unit').notNull().default('piece'),
+		unitPrice: real('unit_price').notNull(),
+		updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull().default(now)
+	},
+	(t) => [uniqueIndex('item_prices_uq').on(t.householdId, t.nameKey, t.unit)]
+);
+
 export type User = typeof users.$inferSelect;
 export type Household = typeof households.$inferSelect;
 export type StockItem = typeof stockItems.$inferSelect;

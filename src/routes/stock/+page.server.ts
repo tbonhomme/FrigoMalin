@@ -1,4 +1,5 @@
 import { ZONE_LABELS } from '$lib/labels';
+import { priceOf, setItemPrice } from '$lib/server/item-prices';
 import { notifyFamily } from '$lib/server/notifications';
 import { fail } from '@sveltejs/kit';
 import { deletePhoto, ownedPhotoKey } from '$lib/server/photos';
@@ -57,6 +58,9 @@ export const actions: Actions = {
 			expiresOn: isoDateOrNull(form.get('expiresOn'))
 		});
 		await deletePhoto(platform?.env.BUCKET, res.replacedPhoto);
+		// Prix payé (facultatif) pour l'ensemble des paquets : sert au coût des recettes
+		const price = priceOf(form);
+		if (price) await setItemPrice(db, household.id, { name, price, quantity: round(q.quantity * packs), unit: q.unit });
 		const what = packs > 1 ? `${packs} paquets de « ${name} »` : `« ${name} »`;
 		await notifyFamily(db, household.id, user, 'stock', `a ajouté ${what} au stock (${ZONE_LABELS[zoneOf(form.get('zone'))].toLowerCase()})`);
 		return { ok: res.merged ? `${what} ajouté${packs > 1 ? 's' : ''} : quantité mise à jour` : `${what} ajouté${packs > 1 ? 's' : ''} au stock` };

@@ -32,6 +32,8 @@
 	let toast = $state<string | null>(null);
 	let manualCode = $state('');
 	let product = $state<Product | null>(null);
+	/** Prix relevé le moins cher et récent, proposé comme prix payé */
+	let suggestedPrice = $state<{ amount: number; label: string } | null>(null);
 	let zone = $state('frigo');
 	/** Zone choisie à la main avant de scanner : elle prime sur la zone proposée */
 	let zoneChosen = $state(false);
@@ -105,6 +107,7 @@
 	}
 
 	async function lookup(code: string) {
+		suggestedPrice = null;
 		status = 'looking';
 		message = null;
 		try {
@@ -219,7 +222,13 @@
 				<NutriScore grade={product.nutriscore ?? null} nova={product.nova} levels={product.nutrientLevels} />
 			{/if}
 			{#key product.barcode}
-				<PriceCompare barcode={product.barcode} />
+				<PriceCompare
+					barcode={product.barcode}
+					onprices={(d) => {
+						const best = d.prices.find((p) => p.cheapest && !p.stale) ?? d.prices.find((p) => !p.stale);
+						suggestedPrice = best ? { amount: best.price, label: best.label } : null;
+					}}
+				/>
 			{/key}
 			{#if mode === 'prix'}
 				<button class="btn" onclick={() => (mode = 'stock')}>Ajouter ce produit au stock</button>
@@ -233,6 +242,7 @@
 						autoZone={!zoneChosen}
 						barcode={product.barcode}
 						photoUrl={product.imageUrl}
+						{suggestedPrice}
 						onsaved={saved}
 					/>
 				{/key}
