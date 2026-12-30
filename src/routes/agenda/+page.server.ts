@@ -8,6 +8,7 @@ import { createRecipe, getRecipe } from '$lib/server/recipes';
 import { consumeFromStock } from '$lib/server/stock';
 import { shoppingFromRange } from '$lib/server/week';
 import { isoDateOrNull, str } from '$lib/server/forms';
+import { getCalendarToken, renewCalendarToken, revokeCalendarToken } from '$lib/server/calendar-feed';
 import { addDays, mondayOf, parseISODate, toISODate, weekDays } from '$lib/dates';
 
 const NEW_RECIPE = '__nouvelle__';
@@ -17,7 +18,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const monday = mondayOf(parseISODate(url.searchParams.get('semaine')) ?? new Date());
 	const days = weekDays(monday);
 
-	const [plans, recipeList] = await Promise.all([
+	const [plans, recipeList, calendarToken] = await Promise.all([
 		db
 			.select({
 				id: mealPlans.id,
@@ -36,7 +37,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			.select({ id: recipes.id, title: recipes.title, servings: recipes.servings })
 			.from(recipes)
 			.where(eq(recipes.householdId, household.id))
-			.orderBy(asc(recipes.title))
+			.orderBy(asc(recipes.title)),
+		getCalendarToken(db, household.id)
 	]);
 
 	return {
@@ -45,7 +47,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		prevWeek: toISODate(addDays(monday, -7)),
 		nextWeek: toISODate(addDays(monday, 7)),
 		plans: plans.map((p) => ({ ...p, done: Boolean(p.doneAt), doneAt: undefined })),
-		recipes: recipeList
+		recipes: recipeList,
+		origin: url.origin,
+		feedUrl: calendarToken ? `${url.origin}/calendrier/${calendarToken}.ics` : null
 	};
 };
 
@@ -127,5 +131,17 @@ export const actions: Actions = {
 		const { meals, added } = await shoppingFromRange(db, household.id, from, to);
 		if (!meals) return { ok: 'Aucune recette planifiée à préparer sur cette période.' };
 		return { ok: added ? `${added} article(s) ajouté(s) à la liste de courses.` : 'Tout le nécessaire est déjà en stock ou sur la liste 👍', courses: true };
+	},
+	/** Google Agenda : crée (ou remplace) le lien d'abonnement privé */
+	calendrier: async ({ locals, url }) => {
+		const { household, db } = requireHousehold(locals, url);
+		const had = await getCalendarToken(db, household.id);
+		await renewCalendarToken(db, household.id);
+		return { ok: had ? 'Nouveau lien créé : l’ancien ne fonctionne plus.' : 'Lien d’abonnement créé.' };
+	},
+	calendrierStop: async ({ locals, url }) => {
+		const { household, db } = requireHousehold(locals, url);
+		await revokeCalendarToken(db, household.id);
+		return { ok: 'Lien d’abonnement supprimé : Google Agenda ne recevra plus les repas.' };
 	}
 };

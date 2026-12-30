@@ -8,6 +8,8 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import Check from '@lucide/svelte/icons/check';
 	import X from '@lucide/svelte/icons/x';
+	import CalendarPlus from '@lucide/svelte/icons/calendar-plus';
+	import { googleCalendarLink, googleSubscribeLink } from '$lib/calendar';
 
 	let { data, form } = $props();
 
@@ -27,6 +29,23 @@
 		`${formatDay(data.days[0], { day: 'numeric', month: 'long' })} – ${formatDay(data.days[6], { day: 'numeric', month: 'long', year: 'numeric' })}`
 	);
 	const isPast = (d: string) => d < data.today;
+
+	const googleLink = (plan: NonNullable<ReturnType<typeof planOf>>) =>
+		googleCalendarLink({
+			id: plan.id,
+			date: plan.date,
+			slot: plan.slot,
+			title: plan.recipeTitle ?? plan.note ?? 'Repas',
+			servings: plan.servings,
+			url: plan.recipeId ? `${data.origin}/recettes/${plan.recipeId}` : null
+		});
+	let copied = $state(false);
+	async function copyFeed() {
+		if (!data.feedUrl) return;
+		await navigator.clipboard?.writeText(data.feedUrl);
+		copied = true;
+		setTimeout(() => (copied = false), 2500);
+	}
 
 	function open(date: string, slot: string) {
 		editing = `${date}|${slot}`;
@@ -129,6 +148,16 @@
 											<button class="btn btn-sm" title="Déduire les ingrédients du stock"><Check size={14} /> Cuisiné</button>
 										</form>
 									{/if}
+									{#if plan.recipeTitle || plan.note}
+										<a
+											class="btn btn-icon btn-ghost"
+											href={googleLink(plan)}
+											target="_blank"
+											rel="noopener noreferrer"
+											aria-label="Ajouter à Google Agenda"
+											title="Ajouter à Google Agenda"><CalendarPlus size={16} /></a
+										>
+									{/if}
 									<button class="btn btn-sm btn-ghost" onclick={() => open(day, slot)}>Changer</button>
 									<form method="POST" action="?/vider" use:enhance>
 										<input type="hidden" name="id" value={plan.id} />
@@ -145,12 +174,53 @@
 		{/each}
 	</div>
 
+	<section class="card stack gcal" aria-labelledby="gcal-title">
+		<h2 class="row" id="gcal-title"><CalendarPlus size={20} strokeWidth={1.75} /> Dans Google Agenda</h2>
+		<p class="small muted">
+			Chaque repas a un bouton <CalendarPlus size={13} /> pour l'ajouter à votre Google Agenda. Vous pouvez aussi y
+			<strong>abonner</strong> tout l'agenda des repas : ils apparaissent seuls, et les changements suivent (Google met à jour
+			l'agenda abonné quelques fois par jour).
+		</p>
+		{#if data.feedUrl}
+			<div class="row wrap">
+				<a class="btn btn-primary" href={googleSubscribeLink(data.feedUrl)} target="_blank" rel="noopener noreferrer"
+					><CalendarPlus size={18} /> S'abonner dans Google Agenda</a
+				>
+				<button type="button" class="btn" onclick={copyFeed}>{copied ? 'Lien copié ✓' : 'Copier le lien'}</button>
+			</div>
+			<details class="small">
+				<summary>Le bouton ne marche pas ?</summary>
+				<ol>
+					<li>Copiez le lien ci-dessus.</li>
+					<li>Sur un ordinateur, ouvrez Google Agenda, puis à gauche « Autres agendas » › « + » › « À partir de l'URL ».</li>
+					<li>Collez le lien et validez. L'agenda « Repas » apparaît aussi sur le téléphone.</li>
+				</ol>
+				<p class="muted">Ce lien est privé : toute personne qui le connaît voit vos repas planifiés. En cas de doute, créez-en un nouveau.</p>
+				<div class="row wrap">
+					<form method="POST" action="?/calendrier" use:enhance><button class="btn btn-sm">Nouveau lien</button></form>
+					<form method="POST" action="?/calendrierStop" use:enhance><button class="btn btn-sm btn-ghost">Supprimer le lien</button></form>
+				</div>
+			</details>
+		{:else}
+			<form method="POST" action="?/calendrier" use:enhance>
+				<button class="btn btn-primary"><CalendarPlus size={18} /> Relier l'agenda des repas à Google Agenda</button>
+			</form>
+		{/if}
+	</section>
+
 	{#if !data.recipes.length}
 		<p class="muted small">Astuce : ajoutez des recettes au <a href="/recettes">carnet</a> pour les planifier et générer vos courses automatiquement.</p>
 	{/if}
 </div>
 
 <style>
+	.wrap {
+		flex-wrap: wrap;
+	}
+	.gcal ol {
+		padding-left: 1.2rem;
+		margin: 0.5rem 0;
+	}
 	.week-label {
 		min-width: 14rem;
 		text-align: center;

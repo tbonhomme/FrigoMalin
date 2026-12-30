@@ -73,10 +73,19 @@
 		<section class="card stack">
 			<div class="spread">
 				<h2>Ingrédients</h2>
-				<label class="servings">
-					<input type="number" min="1" max="30" bind:value={servings} aria-label="Nombre de personnes" /> pers.
-				</label>
+				<div class="servings" role="group" aria-label="Nombre de personnes">
+					<button type="button" class="btn btn-icon" aria-label="Une personne de moins" disabled={servings <= 1} onclick={() => (servings = Math.max(1, (servings || r.servings) - 1))}>−</button>
+					<input type="number" min="1" max="30" bind:value={servings} aria-label="Nombre de personnes" />
+					<button type="button" class="btn btn-icon" aria-label="Une personne de plus" disabled={servings >= 30} onclick={() => (servings = Math.min(30, (servings || r.servings) + 1))}>+</button>
+					<span>pers.</span>
+				</div>
 			</div>
+			{#if servings && servings !== r.servings}
+				<p class="small scaled" role="status">
+					Quantités pour <strong>{servings} personne{servings > 1 ? 's' : ''}</strong> (recette prévue pour {r.servings}).
+					<button type="button" class="reset" onclick={() => (servings = r.servings)}>Revenir à {r.servings}</button>
+				</p>
+			{/if}
 			<ul class="ings">
 				{#each r.ingredients as ing, i (i)}
 					<li>
@@ -304,7 +313,21 @@
 		font-weight: 400;
 	}
 	.servings input {
-		width: 72px;
+		width: 56px;
+		text-align: center;
+	}
+	.scaled {
+		margin: 0;
+		color: var(--primary-text);
+	}
+	.reset {
+		background: none;
+		border: none;
+		padding: 0;
+		font: inherit;
+		color: var(--primary-text);
+		text-decoration: underline;
+		cursor: pointer;
 	}
 	.ings {
 		list-style: none;
